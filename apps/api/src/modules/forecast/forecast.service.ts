@@ -1,0 +1,354 @@
+import axios from "axios";
+import dayjs from "dayjs";
+import type { DailyForecastItem, FutureForecastResponse, MonthlyForecastItem } from "@nro-weather/shared";
+import { pool } from "../../db/pool";
+
+type ForecastParams = {
+  months: number;
+  pointId?: string;
+  municipality?: string;
+  lat?: number;
+  lon?: number;
+};
+
+type RoadPointRow = {
+  id: string;
+  name: string;
+  kmMarker: number;
+  lat: number;
+  lon: number;
+};
+
+type OpenMeteoClimateResponse = {
+  daily?: {
+    time?: string[];
+    temperature_2m_mean?: Array<number | null>;
+    precipitation_sum?: Array<number | null>;
+    wind_speed_10m_mean?: Array<number | null>;
+    relative_humidity_2m_mean?: Array<number | null>;
+  };
+};
+
+type MonthlyAggregate = {
+  month: string;
+  temperatureSum: number;
+  temperatureCount: number;
+  precipitationSum: number;
+  windSum: number;
+  windCount: number;
+  humiditySum: number;
+  humidityCount: number;
+};
+
+const CLIMATE_SOURCE = "Open-Meteo Climate API";
+const CLIMATE_MODEL = "MRI_AGCM3_2_S";
+
+function normalizeTerm(value: string) {
+  return value
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .trim();
+}
+
+function classifyMonthlyRisk(
+  precipitationSumMm: number,
+  humidityMean: number,
+  windMeanKmh: number
+): MonthlyForecastItem["riskLevel"] {
+  if (
+    precipitationSumMm >= 240 ||
+    (precipitationSumMm >= 180 && humidityMean >= 85) ||
+    windMeanKmh >= 35
+  ) {
+    return "CRITICO";
+  }
+  if (precipitationSumMm >= 160 || windMeanKmh >= 28 || humidityMean >= 82) {
+    return "ALTO";
+  }
+  if (precipitationSumMm >= 90 || windMeanKmh >= 22 || humidityMean >= 75) {
+    return "MODERADO";
+  }
+  return "BAIXO";
+}
+
+function classifyDailyRisk(
+  precipitationSumMm: number,
+  humidityMean: number,
+  windMeanKmh: number
+): DailyForecastItem["riskLevel"] {
+  if (
+    precipitationSumMm >= 35 ||
+    (precipitationSumMm >= 25 && humidityMean >= 88) ||
+    windMeanKmh >= 35
+  ) {
+    return "CRITICO";
+  }
+  if (precipitationSumMm >= 20 || windMeanKmh >= 28 || humidityMean >= 82) {
+    return "ALTO";
+  }
+  if (precipitationSumMm >= 10 || windMeanKmh >= 22 || humidityMean >= 75) {
+    return "MODERADO";
+  }
+  return "BAIXO";
+}
+
+function buildMonthlySummary(
+  monthLabel: string,
+  riskLevel: MonthlyForecastItem["riskLevel"],
+  precipitationSumMm: number,
+  windMeanKmh: number
+) {
+  if (riskLevel === "CRITICO") {
+    return `${monthLabel}: alto potencial de chuva acumulada e instabilidade operacional. Reforce monitoramento e planos de contingencia.`;
+  }
+  if (riskLevel === "ALTO") {
+    return `${monthLabel}: condicao de atencao elevada, com possibilidade de chuva relevante e impacto no trafego em trechos sensiveis.`;
+  }
+  if (riskLevel === "MODERADO") {
+    return `${monthLabel}: risco moderado, com necessidade de acompanhamento preventivo da pista e drenagem.`;
+  }
+  if (windMeanKmh >= 20) {
+    return `${monthLabel}: risco baixo de chuva, mas com vento medio de ${windMeanKmh.toFixed(1)} km/h em alguns periodos.`;
+  }
+  if (precipitationSumMm <= 30) {
+    return `${monthLabel}: tendencia de periodo mais seco para operacao rodoviaria.`;
+  }
+  return `${monthLabel}: condicao geral estavel para operacao, mantendo monitoramento de rotina.`;
+}
+
+function buildDailySummary(
+  riskLevel: DailyForecastItem["riskLevel"],
+  precipitationSumMm: number,
+  windMeanKmh: number
+) {
+  if (riskLevel === "CRITICO") {
+    return "Dia de alto impacto: chuva intensa e possibilidade de instabilidade na pista.";
+  }
+  if (riskLevel === "ALTO") {
+    return "Dia de atencao elevada para chuva e reducao de seguranca operacional.";
+  }
+  if (riskLevel === "MODERADO") {
+    return "Dia com necessidade de monitoramento preventivo em drenagem e trafego.";
+  }
+  if (windMeanKmh >= 20) {
+    return `Risco baixo de chuva, com vento medio de ${windMeanKmh.toFixed(1)} km/h.`;
+  }
+  if (precipitationSumMm <= 1) {
+    return "Dia mais seco, com baixa probabilidade de chuva relevante.";
+  }
+  return "Condicao geral estavel, com chuva fraca e baixo impacto operacional.";
+}
+
+async function listRoadPoints(): Promise<RoadPointRow[]> {
+  const result = await pool.query<RoadPointRow>(
+    `SELECT
+      id,
+      name,
+      km_marker::double precision AS "kmMarker",
+      ST_Y(location) AS lat,
+      ST_X(location) AS lon
+    FROM road_points
+    ORDER BY km_marker`
+  );
+
+  return result.rows;
+}
+
+async function resolveForecastLocation(params: ForecastParams): Promise<FutureForecastResponse["location"]> {
+  const points = await listRoadPoints();
+  if (!points.length) {
+    throw new Error("Nao ha pontos cadastrados para consulta de previsao.");
+  }
+
+  if (params.pointId) {
+    const point = points.find((item) => item.id === params.pointId);
+    if (!point) {
+      throw new Error("Ponto da BR-163 nao encontrado para o ID informado.");
+    }
+
+    return {
+      lat: point.lat,
+      lon: point.lon,
+      municipality: point.name,
+      pointName: point.name,
+      kmMarker: point.kmMarker
+    };
+  }
+
+  if (params.municipality) {
+    const requested = normalizeTerm(params.municipality);
+    const exact = points.find((item) => normalizeTerm(item.name) === requested);
+    const partial = points.find((item) => normalizeTerm(item.name).includes(requested));
+    const point = exact ?? partial;
+
+    if (!point) {
+      throw new Error("Municipio nao encontrado na malha da BR-163 monitorada.");
+    }
+
+    return {
+      lat: point.lat,
+      lon: point.lon,
+      municipality: point.name,
+      pointName: point.name,
+      kmMarker: point.kmMarker
+    };
+  }
+
+  if (typeof params.lat === "number" && typeof params.lon === "number") {
+    const nearestResult = await pool.query<{ name: string; kmMarker: number }>(
+      `SELECT
+        name,
+        km_marker::double precision AS "kmMarker"
+      FROM road_points
+      ORDER BY location <-> ST_SetSRID(ST_MakePoint($1, $2), 4326)
+      LIMIT 1`,
+      [params.lon, params.lat]
+    );
+
+    const nearest = nearestResult.rows[0];
+
+    return {
+      lat: params.lat,
+      lon: params.lon,
+      municipality: nearest?.name ?? "Ponto livre",
+      pointName: nearest?.name,
+      kmMarker: nearest?.kmMarker
+    };
+  }
+
+  throw new Error("Informe municipio, ponto da rodovia ou coordenadas para consultar previsao futura.");
+}
+
+function aggregateMonthlyForecast(
+  daily: NonNullable<OpenMeteoClimateResponse["daily"]>,
+  monthsRequested: number
+): MonthlyForecastItem[] {
+  const times = daily.time ?? [];
+  const mapByMonth = new Map<string, MonthlyAggregate>();
+  const dailyByMonth = new Map<string, DailyForecastItem[]>();
+
+  for (let index = 0; index < times.length; index += 1) {
+    const date = times[index];
+    if (!date || date.length < 7) {
+      continue;
+    }
+    const month = date.slice(0, 7);
+    const current = mapByMonth.get(month) ?? {
+      month,
+      temperatureSum: 0,
+      temperatureCount: 0,
+      precipitationSum: 0,
+      windSum: 0,
+      windCount: 0,
+      humiditySum: 0,
+      humidityCount: 0
+    };
+
+    const tempRaw = daily.temperature_2m_mean?.[index];
+    const rainRaw = daily.precipitation_sum?.[index];
+    const windRaw = daily.wind_speed_10m_mean?.[index];
+    const humidityRaw = daily.relative_humidity_2m_mean?.[index];
+
+    const temp = typeof tempRaw === "number" ? Number(tempRaw.toFixed(1)) : 0;
+    const rain = typeof rainRaw === "number" ? Number(rainRaw.toFixed(1)) : 0;
+    const wind = typeof windRaw === "number" ? Number(windRaw.toFixed(1)) : 0;
+    const humidity = typeof humidityRaw === "number" ? Number(humidityRaw.toFixed(0)) : 0;
+
+    if (typeof tempRaw === "number") {
+      current.temperatureSum += temp;
+      current.temperatureCount += 1;
+    }
+
+    if (typeof rainRaw === "number") {
+      current.precipitationSum += rain;
+    }
+
+    if (typeof windRaw === "number") {
+      current.windSum += wind;
+      current.windCount += 1;
+    }
+
+    if (typeof humidityRaw === "number") {
+      current.humiditySum += humidity;
+      current.humidityCount += 1;
+    }
+
+    const dayRiskLevel = classifyDailyRisk(rain, humidity, wind);
+    const monthDays = dailyByMonth.get(month) ?? [];
+    monthDays.push({
+      date,
+      temperatureMeanC: temp,
+      precipitationSumMm: rain,
+      windMeanKmh: wind,
+      humidityMean: humidity,
+      riskLevel: dayRiskLevel,
+      summary: buildDailySummary(dayRiskLevel, rain, wind)
+    });
+    dailyByMonth.set(month, monthDays);
+
+    mapByMonth.set(month, current);
+  }
+
+  const ordered = [...mapByMonth.values()].sort((a, b) => a.month.localeCompare(b.month)).slice(0, monthsRequested);
+
+  return ordered.map((item) => {
+    const temperatureMeanC =
+      item.temperatureCount > 0 ? Number((item.temperatureSum / item.temperatureCount).toFixed(1)) : 0;
+    const precipitationSumMm = Number(item.precipitationSum.toFixed(1));
+    const windMeanKmh = item.windCount > 0 ? Number((item.windSum / item.windCount).toFixed(1)) : 0;
+    const humidityMean = item.humidityCount > 0 ? Number((item.humiditySum / item.humidityCount).toFixed(0)) : 0;
+    const riskLevel = classifyMonthlyRisk(precipitationSumMm, humidityMean, windMeanKmh);
+    const monthLabel = dayjs(`${item.month}-01`).format("MM/YYYY");
+    const days = [...(dailyByMonth.get(item.month) ?? [])].sort((a, b) => a.date.localeCompare(b.date));
+
+    return {
+      month: item.month,
+      temperatureMeanC,
+      precipitationSumMm,
+      windMeanKmh,
+      humidityMean,
+      riskLevel,
+      summary: buildMonthlySummary(monthLabel, riskLevel, precipitationSumMm, windMeanKmh),
+      days
+    };
+  });
+}
+
+async function fetchFutureMonthlyForecast(lat: number, lon: number, months: number): Promise<MonthlyForecastItem[]> {
+  // Include remaining days of current month + requested future months.
+  const startDate = dayjs().startOf("day");
+  const endDate = startDate.add(months, "month").endOf("month");
+
+  const response = await axios.get<OpenMeteoClimateResponse>("https://climate-api.open-meteo.com/v1/climate", {
+    params: {
+      latitude: lat,
+      longitude: lon,
+      start_date: startDate.format("YYYY-MM-DD"),
+      end_date: endDate.format("YYYY-MM-DD"),
+      daily: "temperature_2m_mean,precipitation_sum,wind_speed_10m_mean,relative_humidity_2m_mean",
+      models: CLIMATE_MODEL,
+      timezone: "America/Cuiaba"
+    }
+  });
+
+  if (!response.data.daily?.time?.length) {
+    throw new Error("Nao foi possivel obter previsao mensal no provedor climatico.");
+  }
+
+  return aggregateMonthlyForecast(response.data.daily, months + 1);
+}
+
+export async function getFutureForecastByLocation(params: ForecastParams): Promise<FutureForecastResponse> {
+  const location = await resolveForecastLocation(params);
+  const forecast = await fetchFutureMonthlyForecast(location.lat, location.lon, params.months);
+
+  return {
+    source: CLIMATE_SOURCE,
+    model: CLIMATE_MODEL,
+    monthsRequested: params.months,
+    generatedAt: new Date().toISOString(),
+    location,
+    forecast
+  };
+}

@@ -1,0 +1,180 @@
+import dayjs from "dayjs";
+import type { RoadInsight, WeatherCurrent, WeatherForecastHour } from "@nro-weather/shared";
+import { env } from "../../config/env";
+
+type AlertDescriptor = {
+  type: "CHUVA_INTENSA" | "ALAGAMENTO" | "VISIBILIDADE" | "VENTO";
+  level: "BAIXO" | "MODERADO" | "ALTO" | "CRITICO";
+  message: string;
+};
+
+function describeRainRisk(rain2h: number): { level: RoadInsight["riskLevel"]; text: string } {
+  if (rain2h >= 35) {
+    return { level: "CRITICO", text: "Chuva extrema prevista nas próximas 2 horas." };
+  }
+  if (rain2h >= 20) {
+    return { level: "ALTO", text: "Alta probabilidade de chuva forte nas próximas 2 horas." };
+  }
+  if (rain2h >= 8) {
+    return { level: "MODERADO", text: "Possibilidade moderada de chuva no curto prazo." };
+  }
+  return { level: "BAIXO", text: "Baixa probabilidade de chuva intensa no curto prazo." };
+}
+
+function pickRiskLevel(levels: RoadInsight["riskLevel"][]): RoadInsight["riskLevel"] {
+  const order: RoadInsight["riskLevel"][] = ["BAIXO", "MODERADO", "ALTO", "CRITICO"];
+  return levels.sort((a, b) => order.indexOf(b) - order.indexOf(a))[0] ?? "BAIXO";
+}
+
+async function generateAiSummary(baseSummary: string, details: string): Promise<string> {
+  if (!env.OPENAI_API_KEY) {
+    return baseSummary;
+  }
+
+  try {
+    const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        Authorization: `Bearer ${env.OPENAI_API_KEY}`
+      },
+      body: JSON.stringify({
+        model: env.OPENAI_MODEL,
+        temperature: 0.2,
+        messages: [
+          {
+            role: "system",
+            content:
+              "Você é um analista operacional de rodovias. Responda em português com até 2 frases objetivas."
+          },
+          {
+            role: "user",
+            content: `Resumo base: ${baseSummary}\n\nContexto: ${details}\n\nRefine o resumo para operação rodoviária.`
+          }
+        ]
+      })
+    });
+
+    if (!response.ok) {
+      return baseSummary;
+    }
+
+    const json = (await response.json()) as {
+      choices?: Array<{ message?: { content?: string } }>;
+    };
+    return json.choices?.[0]?.message?.content?.trim() || baseSummary;
+  } catch {
+    return baseSummary;
+  }
+}
+
+export async function buildRoadInsight(
+  current: WeatherCurrent,
+  forecast: WeatherForecastHour[]
+): Promise<{ insight: RoadInsight; alerts: AlertDescriptor[] }> {
+  const next2h = forecast.slice(0, 2);
+  const rain2h = next2h.reduce((sum, hour) => sum + hour.precipitationMm, 0);
+  const rainRisk = describeRainRisk(rain2h);
+
+  const floodLevel: RoadInsight["riskLevel"] =
+    rain2h >= 25 || (current.humidity >= 92 && rain2h >= 15)
+      ? "CRITICO"
+      : rain2h >= 15
+        ? "ALTO"
+        : rain2h >= 7
+          ? "MODERADO"
+          : "BAIXO";
+
+  const floodRiskText =
+    floodLevel === "CRITICO"
+      ? "Risco muito alto de alagamento em trechos com drenagem crítica."
+      : floodLevel === "ALTO"
+        ? "Risco alto de pontos de alagamento em trechos urbanos e baixadas."
+        : floodLevel === "MODERADO"
+          ? "Atenção para pontos de acúmulo de água."
+          : "Sem indícios relevantes de alagamento.";
+
+  const trackCondition: RoadInsight["trackCondition"] =
+    rain2h >= 20 || current.precipitationMm >= 12 ? "PERIGOSA" : rain2h >= 4 ? "MOLHADA" : "SECA";
+
+  const visibilityLevel: RoadInsight["riskLevel"] =
+    current.visibilityKm < 1.5
+      ? "CRITICO"
+      : current.visibilityKm < 3
+        ? "ALTO"
+        : current.visibilityKm < 5
+          ? "MODERADO"
+          : "BAIXO";
+
+  const visibilityText =
+    visibilityLevel === "CRITICO"
+      ? "Visibilidade crítica, alto risco operacional."
+      : visibilityLevel === "ALTO"
+        ? "Visibilidade reduzida, recomenda-se velocidade controlada."
+        : visibilityLevel === "MODERADO"
+          ? "Visibilidade moderada, manter atenção reforçada."
+          : "Visibilidade adequada para operação.";
+
+  const bestWindow = forecast
+    .slice(0, 6)
+    .sort((a, b) => a.precipitationMm + a.windKmh * 0.2 - (b.precipitationMm + b.windKmh * 0.2))[0];
+
+  const trafficSuggestion = bestWindow
+    ? `Melhor janela de tráfego nas próximas horas: ${dayjs(bestWindow.timestamp).format("HH:mm")}, com precipitação estimada de ${bestWindow.precipitationMm.toFixed(1)} mm.`
+    : "Sem janela ideal definida para as próximas horas.";
+
+  const riskLevel = pickRiskLevel([rainRisk.level, floodLevel, visibilityLevel]);
+  const summaryBase = `${rainRisk.text} ${floodRiskText} Condição da pista: ${trackCondition.toLowerCase()}.`;
+
+  const summary = await generateAiSummary(
+    summaryBase,
+    `Risco geral: ${riskLevel}. Visibilidade: ${current.visibilityKm} km. Vento: ${current.windKmh} km/h.`
+  );
+
+  const alerts: AlertDescriptor[] = [];
+
+  if (rainRisk.level === "ALTO" || rainRisk.level === "CRITICO") {
+    alerts.push({
+      type: "CHUVA_INTENSA",
+      level: rainRisk.level,
+      message: rainRisk.text
+    });
+  }
+
+  if (floodLevel === "ALTO" || floodLevel === "CRITICO") {
+    alerts.push({
+      type: "ALAGAMENTO",
+      level: floodLevel,
+      message: floodRiskText
+    });
+  }
+
+  if (visibilityLevel === "ALTO" || visibilityLevel === "CRITICO") {
+    alerts.push({
+      type: "VISIBILIDADE",
+      level: visibilityLevel,
+      message: visibilityText
+    });
+  }
+
+  if (current.windKmh >= 45) {
+    alerts.push({
+      type: "VENTO",
+      level: current.windKmh >= 65 ? "CRITICO" : "ALTO",
+      message: "Rajadas fortes detectadas, risco de instabilidade para veículos altos."
+    });
+  }
+
+  return {
+    insight: {
+      riskLevel,
+      rainRisk: rainRisk.text,
+      floodRisk: floodRiskText,
+      trackCondition,
+      visibilityRisk: visibilityText,
+      trafficWindowSuggestion: trafficSuggestion,
+      summary
+    },
+    alerts
+  };
+}

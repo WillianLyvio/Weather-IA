@@ -1,0 +1,13 @@
+node_modules
+dist
+.next
+.turbo
+.env
+.env.local
+.env.production
+coverage
+*.log
+apps/api/uploads
+postgis-bundle-pg18x64-setup-3.6.2-1.exe
+postgis-bundle-pg18x64-setup-3.6.2-1.exe.md5
+tmp-boletim-teste.pdf

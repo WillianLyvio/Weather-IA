@@ -8,7 +8,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().default(4000),
   DATABASE_URL: z.string().min(1, "DATABASE_URL é obrigatório"),
   JWT_SECRET: z.string().min(16, "JWT_SECRET deve ter no mínimo 16 caracteres"),
-  JWT_EXPIRES_IN: z.string().default("12h"),
+  JWT_EXPIRES_IN: z.string().default("1h"),
   CORS_ORIGIN: z.string().default("http://localhost:3000"),
   OPENWEATHER_API_KEY: z.string().optional(),
   HGBRASIL_API_KEY: z.string().optional(),

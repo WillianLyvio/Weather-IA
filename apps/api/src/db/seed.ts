@@ -35,11 +35,31 @@ type AxisSegment = {
   kmEnd: number;
 };
 
+// Gerar senha aleatória segura ao invés de hardcoded
+function generateSecurePassword(): string {
+  const chars = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789!@#$%^&*';
+  let password = '';
+  for (let i = 0; i < 16; i++) {
+    password += chars.charAt(Math.floor(Math.random() * chars.length));
+  }
+  return password;
+}
+
+const defaultAdminPassword = process.env.DEFAULT_ADMIN_PASSWORD || generateSecurePassword();
 const defaultAdmin = {
   name: "Administrador NRO",
-  email: "admin@nrorota.com.br",
-  password: "NovaRota@123"
+  email: process.env.DEFAULT_ADMIN_EMAIL || "admin@nrorota.com.br",
+  password: defaultAdminPassword
 };
+
+// Avisar sobre a senha gerada
+if (!process.env.DEFAULT_ADMIN_PASSWORD) {
+  console.warn(
+    "\n🔐 SENHA DO ADMIN GERADA AUTOMATICAMENTE:\n" +
+    `Salve em local seguro: ${defaultAdmin.email} / ${defaultAdminPassword}\n` +
+    "Próxima vez, defina DEFAULT_ADMIN_PASSWORD em .env para evitar regenerar.\n"
+  );
+}
 
 const csvPathCandidates = [
   process.env.ROAD_AXIS_CSV_PATH,

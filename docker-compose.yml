@@ -5,8 +5,8 @@ services:
     image: postgis/postgis:16-3.4
     container_name: nro-weather-postgres
     environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-changeMe123!Secure}
       POSTGRES_DB: nro_weather
     ports:
       - "5432:5432"

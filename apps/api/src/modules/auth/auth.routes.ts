@@ -25,7 +25,8 @@ authRouter.post("/login", async (req, res, next) => {
     const user = await validateCredentials(payload.email, payload.password);
 
     if (!user) {
-      return res.status(401).json({ message: "Credenciais inválidas." });
+      // Mensagem genérica para prevenir enumeração de usuários
+      return res.status(401).json({ message: "Email ou senha inválidos." });
     }
 
     return res.json({

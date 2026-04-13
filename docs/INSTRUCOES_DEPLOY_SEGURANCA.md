@@ -217,9 +217,9 @@ HGBRASIL_API_KEY=sua_chave_hgbrasil_real
 OPENAI_API_KEY=sua_chave_openai_real
 OPENAI_MODEL=gpt-4o-mini
 
-# Admin inicial (após seed, REMOVER ou desabilitar)
-DEFAULT_ADMIN_EMAIL=admin@seu-dominio.com.br
-DEFAULT_ADMIN_PASSWORD=SenhaForteParaFirstLogin123!
+# Admin inicial (opcional): só será criado se ambas as variáveis estiverem definidas
+DEFAULT_ADMIN_EMAIL=
+DEFAULT_ADMIN_PASSWORD=
 
 # Cron
 CRON_ENABLED=true

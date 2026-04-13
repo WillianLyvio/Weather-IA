@@ -2,7 +2,7 @@ import { Router } from "express";
 import { z } from "zod";
 import { authRequired } from "../../middlewares/auth.middleware";
 import { pool } from "../../db/pool";
-import { createUser, toAuthUser, validateCredentials } from "./auth.service";
+import { createUser, toAuthUser, validateCredentials, changePassword, validatePasswordStrength } from "./auth.service";
 import { signToken, verifyToken } from "../../utils/jwt";
 
 const loginSchema = z.object({
@@ -15,6 +15,15 @@ const registerSchema = z.object({
   email: z.string().email(),
   password: z.string().min(6),
   role: z.enum(["ADMIN", "SUPERVISOR", "VISUALIZADOR"]).default("VISUALIZADOR")
+});
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Senha atual é obrigatória"),
+  newPassword: z.string().min(8, "Nova senha deve ter no mínimo 8 caracteres"),
+  confirmPassword: z.string().min(1, "Confirmação da senha é obrigatória")
+}).refine((data) => data.newPassword === data.confirmPassword, {
+  message: "As senhas não correspondem",
+  path: ["confirmPassword"]
 });
 
 export const authRouter = Router();
@@ -84,6 +93,37 @@ authRouter.get("/me", authRequired, async (req, res, next) => {
       return res.status(404).json({ message: "Usuário não encontrado." });
     }
     return res.json({ user: toAuthUser(result.rows[0]) });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+authRouter.post("/change-password", authRequired, async (req, res, next) => {
+  try {
+    const payload = changePasswordSchema.parse(req.body);
+    const userId = req.user?.id;
+
+    if (!userId) {
+      return res.status(401).json({ message: "Usuário não autenticado." });
+    }
+
+    // Valida força da senha antes de processar
+    const strengthCheck = validatePasswordStrength(payload.newPassword);
+    if (!strengthCheck.valid) {
+      return res.status(400).json({
+        message: "Senha não atende aos requisitos de segurança",
+        errors: strengthCheck.errors
+      });
+    }
+
+    // Muda a senha
+    const result = await changePassword(userId, payload.currentPassword, payload.newPassword);
+
+    if (!result.success) {
+      return res.status(400).json({ message: result.message });
+    }
+
+    return res.json({ message: result.message });
   } catch (error) {
     return next(error);
   }

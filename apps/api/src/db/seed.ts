@@ -45,19 +45,21 @@ function generateSecurePassword(): string {
   return password;
 }
 
-const defaultAdminPassword = process.env.DEFAULT_ADMIN_PASSWORD || generateSecurePassword();
-const defaultAdmin = {
-  name: "Administrador NRO",
-  email: process.env.DEFAULT_ADMIN_EMAIL || "admin@nrorota.com.br",
-  password: defaultAdminPassword
-};
+const defaultAdminEmail = process.env.DEFAULT_ADMIN_EMAIL?.trim() || null;
+const defaultAdminPassword = process.env.DEFAULT_ADMIN_PASSWORD?.trim() || null;
+const defaultAdmin =
+  defaultAdminEmail && defaultAdminPassword
+    ? {
+        name: "Administrador NRO",
+        email: defaultAdminEmail,
+        password: defaultAdminPassword
+      }
+    : null;
 
-// Avisar sobre a senha gerada
-if (!process.env.DEFAULT_ADMIN_PASSWORD) {
+if (!defaultAdmin) {
   console.warn(
-    "\n🔐 SENHA DO ADMIN GERADA AUTOMATICAMENTE:\n" +
-    `Salve em local seguro: ${defaultAdmin.email} / ${defaultAdminPassword}\n` +
-    "Próxima vez, defina DEFAULT_ADMIN_PASSWORD em .env para evitar regenerar.\n"
+    "\n⚠️ Usuário admin inicial NÃO será criado automaticamente.\n" +
+      "Defina DEFAULT_ADMIN_EMAIL e DEFAULT_ADMIN_PASSWORD em .env se quiser criar o admin durante o seed.\n"
   );
 }
 
@@ -333,6 +335,10 @@ function resolveSegmentIdForPoint(
 }
 
 async function ensureAdmin() {
+  if (!defaultAdmin) {
+    return;
+  }
+
   const existing = await pool.query("SELECT id FROM users WHERE email = $1", [defaultAdmin.email]);
   if (existing.rowCount && existing.rowCount > 0) {
     return;
@@ -450,7 +456,13 @@ async function runSeed() {
     const summary = await ensureRoadData();
 
     console.log("Seed concluido com sucesso.");
-    console.log(`Admin padrao: ${defaultAdmin.email} / ${defaultAdmin.password}`);
+    if (defaultAdmin) {
+      console.log(`Admin inicial criado: ${defaultAdmin.email}`);
+    } else {
+      console.log(
+        "Nenhum admin inicial foi criado. Defina DEFAULT_ADMIN_EMAIL e DEFAULT_ADMIN_PASSWORD para criar o usuário administrador." 
+      );
+    }
     console.log(
       `Pontos cadastrados: ${summary.roadPoints} (CIDADE: ${cityReferencePoints.length}, SAU: ${sauByKm.length}, PEDAGIO: ${tollByKm.length}, PPV: ${ppvByKm.length})`
     );

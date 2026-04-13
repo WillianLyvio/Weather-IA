@@ -10,8 +10,8 @@ import { useAuth } from "../../providers/auth-provider";
 export default function LoginPage() {
   const router = useRouter();
   const { login, token, loading } = useAuth();
-  const [email, setEmail] = useState("admin@nrorota.com.br");
-  const [password, setPassword] = useState("NovaRota@123");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 

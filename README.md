@@ -82,10 +82,10 @@ O sistema carrega automaticamente essa imagem no login e no cabeçalho.
 - API: `http://localhost:4000`
 - Health: `http://localhost:4000/health`
 
-Usuário admin padrão (seed):
+Usuário admin inicial:
 
-- Email: `admin@nrorota.com.br`
-- Senha: `NovaRota@123`
+- Este sistema não usa mais credenciais padrão fixas.
+- O admin inicial será criado apenas se as variáveis `DEFAULT_ADMIN_EMAIL` e `DEFAULT_ADMIN_PASSWORD` estiverem definidas em `apps/api/.env`.
 
 ## Variáveis principais
 

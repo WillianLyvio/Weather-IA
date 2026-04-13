@@ -62,3 +62,76 @@ export async function createUser(params: {
 
   return result.rows[0];
 }
+
+/**
+ * Valida força da senha
+ * - Mínimo 8 caracteres
+ * - Pelo menos 1 letra maiúscula
+ * - Pelo menos 1 letra minúscula
+ * - Pelo menos 1 número
+ * - Pelo menos 1 caractere especial (!@#$%^&*)
+ */
+export function validatePasswordStrength(password: string): { valid: boolean; errors: string[] } {
+  const errors: string[] = [];
+
+  if (password.length < 8) {
+    errors.push("Senha deve ter no mínimo 8 caracteres");
+  }
+  if (!/[A-Z]/.test(password)) {
+    errors.push("Senha deve conter pelo menos uma letra maiúscula");
+  }
+  if (!/[a-z]/.test(password)) {
+    errors.push("Senha deve conter pelo menos uma letra minúscula");
+  }
+  if (!/\d/.test(password)) {
+    errors.push("Senha deve conter pelo menos um número");
+  }
+  if (!/[!@#$%^&*()_+\-=\[\]{};':"\\|,.<>\/?]/.test(password)) {
+    errors.push("Senha deve conter pelo menos um caractere especial (!@#$%^&*...)");
+  }
+
+  return {
+    valid: errors.length === 0,
+    errors
+  };
+}
+
+/**
+ * Altera a senha do usuário
+ */
+export async function changePassword(
+  userId: string,
+  currentPassword: string,
+  newPassword: string
+): Promise<{ success: boolean; message: string }> {
+  // Encontra o usuário
+  const result = await pool.query<{ password_hash: string }>(
+    `SELECT password_hash FROM users WHERE id = $1`,
+    [userId]
+  );
+
+  if (!result.rows[0]) {
+    return { success: false, message: "Usuário não encontrado." };
+  }
+
+  // Verifica se a senha atual está correta
+  const passwordMatch = await comparePassword(currentPassword, result.rows[0].password_hash);
+  if (!passwordMatch) {
+    return { success: false, message: "Senha atual inválida." };
+  }
+
+  // Valida força da nova senha
+  const strengthCheck = validatePasswordStrength(newPassword);
+  if (!strengthCheck.valid) {
+    return { success: false, message: strengthCheck.errors.join("; ") };
+  }
+
+  // Atualiza a senha
+  const newPasswordHash = await hashPassword(newPassword);
+  await pool.query(
+    `UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2`,
+    [newPasswordHash, userId]
+  );
+
+  return { success: true, message: "Senha alterada com sucesso." };
+}

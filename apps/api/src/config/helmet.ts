@@ -53,25 +53,6 @@ export const helmetConfig: HelmetOptions = {
   },
   
   // Desabilita preload de DNS
-  permittedCrossDomainPolicies: false,
-  
-  // Controla acesso a features do navegador
-  featurePolicy: {
-    accelerometer: ["'none'"],
-    camera: ["'none'"],
-    documentDomain: ["'none'"],
-    encryptedMedia: ["'none'"],
-    fullscreen: ["'none'"],
-    geolocation: ["'none'"],
-    gyroscope: ["'none'"],
-    magnetometer: ["'none'"],
-    microphone: ["'none'"],
-    midi: ["'none'"],
-    payment: ["'none'"],
-    picture: ["'none'"],
-    publicKeyCredentialsGet: ["'none'"],
-    syncXhr: ["'none'"],
-    usb: ["'none'"],
-    vr: ["'none'"]
-  }
+  permittedCrossDomainPolicies: false
 };
+

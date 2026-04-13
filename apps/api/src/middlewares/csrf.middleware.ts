@@ -80,14 +80,14 @@ export function csrfTokenValidator(req: Request, res: Response, next: NextFuncti
  */
 export function secureCookieConfig(req: Request, res: Response, next: NextFunction) {
   // Garante que todos os cookies tenham SameSite e Secure
-  const originalCookie = res.cookie;
+  const originalCookie = res.cookie.bind(res);
   
-  res.cookie = function(name: string, val: string, options?: any) {
+  (res as any).cookie = function(name: string, val: string, options?: any) {
     options = options || {};
     options.sameSite = options.sameSite || "strict";
     options.secure = process.env.NODE_ENV === "production" || options.secure;
     options.httpOnly = options.httpOnly !== false; // Default true
-    return originalCookie.call(this, name, val, options);
+    return originalCookie(name, val, options);
   };
 
   next();

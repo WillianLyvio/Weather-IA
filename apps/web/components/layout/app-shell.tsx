@@ -2,10 +2,10 @@
 
 import { UserRole } from "@nro-weather/shared";
 import clsx from "clsx";
-import { BarChart3, CalendarRange, LogOut, MapPinned, Route, Server, Shield, Users } from "lucide-react";
+import { BarChart3, CalendarRange, LogOut, MapPinned, Route, Server, Shield, Users, Lock } from "lucide-react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
-import { ComponentType, PropsWithChildren } from "react";
+import { useRouter, usePathname } from "next/navigation";
+import { ComponentType, PropsWithChildren, useState } from "react";
 import { useAuth } from "../../providers/auth-provider";
 import { BrandIdentity } from "../ui/brand-identity";
 
@@ -62,31 +62,56 @@ const navItems: NavItem[] = [
 ];
 
 export function AppShell({ children }: PropsWithChildren) {
+  const router = useRouter();
   const pathname = usePathname();
   const { user, logout } = useAuth();
   const currentYear = new Date().getFullYear();
+  const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
   return (
     <div className="min-h-screen bg-hero-pattern">
-      <header className="border-b border-nro-blue/20 bg-white/90 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-[1700px] items-center justify-between px-4 py-4 md:px-8">
+      <header className="relative z-50 border-b border-nro-blue/20 bg-white/90 backdrop-blur">
+        <div className="mx-auto flex w-full max-w-[1700px] items-center justify-between px-4 py-4 md:px-8 overflow-visible">
           <BrandIdentity compact />
 
           <div className="flex items-center gap-4">
-            <div className="text-right">
-              <p className="text-sm font-semibold text-nro-navy">{user?.name}</p>
-              <p className="text-xs uppercase tracking-wide text-nro-blue">{user?.role}</p>
+            <div className="relative">
+              <button
+                type="button"
+                onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-gray-100 transition"
+              >
+                <div className="text-right">
+                  <p className="text-sm font-semibold text-nro-navy">{user?.name}</p>
+                  <p className="text-xs uppercase tracking-wide text-nro-blue">{user?.role}</p>
+                </div>
+              </button>
+
+              {/* User Menu Dropdown */}
+              {isUserMenuOpen && (
+                <div className="absolute right-0 mt-2 w-48 rounded-lg bg-white border border-gray-200 shadow-lg z-50">
+                  <Link
+                    href="/alterar-senha"
+                    className="flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 border-b border-gray-100 transition"
+                    onClick={() => setIsUserMenuOpen(false)}
+                  >
+                    <Lock className="h-4 w-4" />
+                    Alterar Senha
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setIsUserMenuOpen(false);
+                      logout();
+                    }}
+                    className="w-full flex items-center gap-3 px-4 py-3 text-sm font-medium text-gray-700 hover:bg-gray-50 transition"
+                  >
+                    <LogOut className="h-4 w-4" />
+                    Sair
+                  </button>
+                </div>
+              )}
             </div>
-            <button
-              type="button"
-              onClick={logout}
-              className="rounded-xl bg-nro-navy px-3 py-2 text-xs font-semibold text-white transition hover:bg-nro-blue"
-            >
-              <span className="flex items-center gap-2">
-                <LogOut className="h-4 w-4" />
-                Sair
-              </span>
-            </button>
           </div>
         </div>
       </header>

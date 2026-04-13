@@ -2,7 +2,7 @@
 
 import { UserRole } from "@nro-weather/shared";
 import clsx from "clsx";
-import { BarChart3, CalendarRange, LogOut, MapPinned, Shield, Users } from "lucide-react";
+import { BarChart3, CalendarRange, LogOut, MapPinned, Route, Server, Shield, Users } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { ComponentType, PropsWithChildren } from "react";
@@ -34,6 +34,18 @@ const navItems: NavItem[] = [
     href: "/previsao-futura",
     roles: ["ADMIN", "SUPERVISOR", "VISUALIZADOR"],
     icon: CalendarRange
+  },
+  {
+    label: "Status API",
+    href: "/status-api",
+    roles: ["ADMIN"],
+    icon: Server
+  },
+  {
+    label: "Mapa Sinoptico",
+    href: "/mapa-sinoptico",
+    roles: ["ADMIN", "SUPERVISOR", "VISUALIZADOR"],
+    icon: Route
   },
   {
     label: "Relatórios",

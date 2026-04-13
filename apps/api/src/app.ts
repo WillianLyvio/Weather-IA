@@ -1,10 +1,13 @@
 import cors from "cors";
 import express from "express";
 import helmet from "helmet";
+import cookieParser from "cookie-parser";
 import morgan from "morgan";
 import { env } from "./config/env";
+import { helmetConfig } from "./config/helmet";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware";
 import { authLimiter, apiLimiter } from "./middlewares/rate-limit.middleware";
+import { csrfTokenGenerator, csrfTokenValidator, secureCookieConfig } from "./middlewares/csrf.middleware";
 import { authRouter } from "./modules/auth/auth.routes";
 import { usersRouter } from "./modules/users/users.routes";
 import { weatherRouter } from "./modules/weather/weather.routes";
@@ -16,16 +19,32 @@ import { systemRouter } from "./modules/system/system.routes";
 
 export const app = express();
 
+// Segurança: Helmet com configuração robusta
+app.use(helmet(helmetConfig));
+
+// CORS com credenciais
 app.use(
   cors({
     origin: env.CORS_ORIGIN.split(",").map((origin) => origin.trim()),
-    credentials: true
+    credentials: true,
+    optionsSuccessStatus: 200
   })
 );
-app.use(helmet());
+
+// Logging
 app.use(morgan("dev"));
+
+// Parsing
 app.use(express.json({ limit: "2mb" }));
-app.use(apiLimiter); // Rate limiting global
+app.use(cookieParser());
+
+// Segurança: CSRF e cookies
+app.use(secureCookieConfig);
+app.use(csrfTokenGenerator);
+app.use(csrfTokenValidator);
+
+// Rate limiting global
+app.use(apiLimiter);
 
 app.get("/health", (_req, res) => {
   res.json({

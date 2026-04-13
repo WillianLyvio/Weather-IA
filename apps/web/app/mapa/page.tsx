@@ -2,7 +2,7 @@
 
 import type { WeatherPointResponse } from "@nro-weather/shared";
 import { AlertTriangle } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { AppShell } from "../../components/layout/app-shell";
 import { ProtectedRoute } from "../../components/layout/protected-route";
 import { WeatherMap } from "../../components/map/weather-map";
@@ -18,13 +18,17 @@ type RoadPoint = {
   lon: number;
 };
 
+const MAP_WEATHER_AUTO_REFRESH_MS = 2 * 60 * 1000;
+
 export default function MapaPage() {
   const { token } = useAuth();
   const [points, setPoints] = useState<RoadPoint[]>([]);
   const [weatherData, setWeatherData] = useState<WeatherPointResponse | null>(null);
+  const [selectedLocation, setSelectedLocation] = useState<{ lat: number; lon: number } | null>(null);
   const [loadingWeather, setLoadingWeather] = useState(false);
   const [exportingPdf, setExportingPdf] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const requestInFlightRef = useRef(false);
 
   useEffect(() => {
     if (!token) {
@@ -33,7 +37,7 @@ export default function MapaPage() {
 
     async function loadRoadData() {
       try {
-        const pointsResponse = await apiFetch<{ points: RoadPoint[] }>("/road/points", {}, token ?? undefined);
+        const pointsResponse = await apiFetch<{ points: RoadPoint[] }>("/road/points", {}, token);
         setPoints(pointsResponse.points);
       } catch (loadError) {
         setError((loadError as Error).message);
@@ -43,25 +47,59 @@ export default function MapaPage() {
     loadRoadData();
   }, [token]);
 
+  const loadWeatherForLocation = useCallback(
+    async (lat: number, lon: number, options?: { silent?: boolean }) => {
+      if (!token) {
+        return;
+      }
+      if (requestInFlightRef.current) {
+        return;
+      }
+
+      const silent = options?.silent ?? false;
+      requestInFlightRef.current = true;
+
+      if (!silent) {
+        setError(null);
+        setLoadingWeather(true);
+      }
+
+      try {
+        const result = await apiFetch<WeatherPointResponse>(
+          `/weather/agent/realtime?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`,
+          {},
+          token
+        );
+        setWeatherData(result);
+        setError(null);
+      } catch (requestError) {
+        setError((requestError as Error).message);
+      } finally {
+        if (!silent) {
+          setLoadingWeather(false);
+        }
+        requestInFlightRef.current = false;
+      }
+    },
+    [token]
+  );
+
   async function handleMapClick(lat: number, lon: number) {
-    if (!token) {
+    setSelectedLocation({ lat, lon });
+    await loadWeatherForLocation(lat, lon);
+  }
+
+  useEffect(() => {
+    if (!token || !selectedLocation) {
       return;
     }
-    setError(null);
-    setLoadingWeather(true);
-    try {
-      const result = await apiFetch<WeatherPointResponse>(
-        `/weather/agent/realtime?lat=${lat.toFixed(6)}&lon=${lon.toFixed(6)}`,
-        {},
-        token ?? undefined
-      );
-      setWeatherData(result);
-    } catch (clickError) {
-      setError((clickError as Error).message);
-    } finally {
-      setLoadingWeather(false);
-    }
-  }
+
+    const intervalId = window.setInterval(() => {
+      void loadWeatherForLocation(selectedLocation.lat, selectedLocation.lon, { silent: true });
+    }, MAP_WEATHER_AUTO_REFRESH_MS);
+
+    return () => window.clearInterval(intervalId);
+  }, [token, selectedLocation, loadWeatherForLocation]);
 
   async function handleExportPdf() {
     if (!token || !weatherData || loadingWeather) {
@@ -93,10 +131,13 @@ export default function MapaPage() {
       <AppShell>
         <div className="space-y-4">
           <div className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
-            <h1 className="text-xl font-semibold text-nro-navy">Mapa climático interativo da BR-163</h1>
+            <h1 className="text-xl font-semibold text-nro-navy">Mapa climatico interativo da BR-163</h1>
             <p className="mt-1 text-sm text-nro-blue">
-              Clique em qualquer trecho para consultar clima em tempo real, previsão por hora e insights
-              operacionais.
+              Clique em qualquer trecho para consultar clima em tempo real, previsao por hora e insights operacionais.
+            </p>
+            <p className="mt-1 text-xs text-nro-blue">
+              Atualizacao automatica a cada {Math.round(MAP_WEATHER_AUTO_REFRESH_MS / 60000)} minutos para o ponto
+              selecionado.
             </p>
           </div>
 

@@ -9,6 +9,7 @@ import {
 } from "./weather.service";
 import { generateWeatherPointPdf } from "./weather-pdf.service";
 import { getRoadReferenceByLocation } from "../road/road.service";
+import { compareWeatherProvidersAtLocation, getRoadSynopticOverview } from "./weather-analytics.service";
 
 const querySchema = z.object({
   lat: z.coerce.number().min(-90).max(90),
@@ -20,6 +21,10 @@ const historySchema = z.object({
   endDate: z.string().optional(),
   eventType: z.string().optional(),
   segmentId: z.string().uuid().optional()
+});
+
+const synopticQuerySchema = z.object({
+  maxDistanceKm: z.coerce.number().min(5).max(150).default(35)
 });
 
 export const weatherRouter = Router();
@@ -89,6 +94,26 @@ weatherRouter.get("/point", async (req, res, next) => {
       getRoadReferenceByLocation(query.lat, query.lon)
     ]);
     return res.json({ ...data, roadReference: roadReference ?? undefined });
+  } catch (error) {
+    return next(error);
+  }
+});
+
+weatherRouter.get("/providers/comparison", async (req, res, next) => {
+  try {
+    const query = querySchema.parse(req.query);
+    const data = await compareWeatherProvidersAtLocation(query.lat, query.lon);
+    return res.json(data);
+  } catch (error) {
+    return next(error);
+  }
+});
+
+weatherRouter.get("/road/synoptic", async (req, res, next) => {
+  try {
+    const query = synopticQuerySchema.parse(req.query);
+    const data = await getRoadSynopticOverview(query.maxDistanceKm);
+    return res.json(data);
   } catch (error) {
     return next(error);
   }

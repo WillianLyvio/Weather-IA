@@ -151,3 +151,103 @@ export interface FutureForecastResponse {
   };
   forecast: MonthlyForecastItem[];
 }
+
+export interface ProviderConsensusMetrics {
+  temperatureC: number;
+  humidity: number;
+  precipitationMm: number;
+  windKmh: number;
+  rainProbabilityPct: number;
+  visibilityKm: number;
+}
+
+export interface ProviderComparisonDiff {
+  temperatureC: number;
+  humidity: number;
+  precipitationMm: number;
+  windKmh: number;
+  rainProbabilityPct: number;
+  visibilityKm: number;
+}
+
+export interface ProviderComparisonItem {
+  provider: string;
+  status: "ok" | "error";
+  latencyMs: number;
+  accuracyPct: number | null;
+  error?: string;
+  current?: WeatherCurrent;
+  diffFromConsensus?: ProviderComparisonDiff;
+}
+
+export interface WeatherProvidersComparisonResponse {
+  generatedAt: string;
+  agent: {
+    name: string;
+    mode: "REALTIME_MULTI_SOURCE";
+    checkedAt: string;
+    internetDataOnly: boolean;
+  };
+  location: {
+    lat: number;
+    lon: number;
+    roadPointId?: string;
+    roadPointName?: string;
+    kmMarker?: number;
+  };
+  consensus: ProviderConsensusMetrics;
+  providers: ProviderComparisonItem[];
+}
+
+export type SynopticRiskLevel = "SEM_DADO" | "BAIXO" | "MODERADO" | "ALTO" | "CRITICO";
+
+export interface RoadSynopticSegment {
+  id: string;
+  name: string;
+  highwayCode: HighwayCode;
+  kmStart: number;
+  kmEnd: number;
+  strokeColor: string;
+  riskLevel: SynopticRiskLevel;
+  geometry: {
+    type: "LineString";
+    coordinates: number[][];
+  };
+  weather?: {
+    source: string;
+    observedAt: string;
+    temperatureC: number;
+    humidity: number;
+    precipitationMm: number;
+    windKmh: number;
+    condition: string;
+    distanceToSegmentKm: number;
+  };
+}
+
+export interface RoadSynopticLegendItem {
+  riskLevel: SynopticRiskLevel;
+  color: string;
+  label: string;
+}
+
+export interface RoadSynopticResponse {
+  generatedAt: string;
+  segments: RoadSynopticSegment[];
+  legend: RoadSynopticLegendItem[];
+}
+
+export interface ApiInfrastructureStatusResponse {
+  generatedAt: string;
+  api: {
+    status: "online";
+    uptimeSeconds: number;
+    nodeVersion: string;
+    port: number;
+  };
+  database: {
+    status: "online" | "offline";
+    latencyMs: number | null;
+    error?: string;
+  };
+}

@@ -3,6 +3,13 @@ import { pool } from "../../db/pool";
 import { buildRoadInsight } from "../insights/insight.service";
 import { estimateRainProbabilityPct, normalizeRainProbabilityPct } from "./rain-probability";
 import { fetchWeatherWithRealtimeAgent } from "./weather-agent.service";
+import {
+  fetchOpenMeteoAirQualitySupplement,
+  fetchOpenMeteoWeatherSupplement,
+  mergeHourlySupplements,
+  toForecastHourKey
+} from "./openmeteo-enrichment.service";
+import type { ProviderWeatherData } from "./weather.types";
 
 export interface ObservationHistoryRow {
   id: number;
@@ -37,6 +44,19 @@ function coerceNumber(value: unknown, fallback = 0): number {
   return Number.isFinite(parsed) ? parsed : fallback;
 }
 
+function coerceOptionalNumber(value: unknown): number | undefined {
+  const parsed =
+    typeof value === "number"
+      ? value
+      : typeof value === "string"
+        ? Number(value)
+        : typeof value === "bigint"
+          ? Number(value)
+          : Number.NaN;
+
+  return Number.isFinite(parsed) ? Number(parsed) : undefined;
+}
+
 function normalizeForecastRows(
   rows: unknown,
   currentFallback: Pick<WeatherCurrent, "humidity" | "precipitationMm" | "condition">
@@ -45,37 +65,196 @@ function normalizeForecastRows(
     return [];
   }
 
-  return rows
-    .map((raw, index) => {
-      if (!raw || typeof raw !== "object") {
-        return null;
-      }
+  const normalizedRows: WeatherForecastHour[] = [];
 
-      const item = raw as Record<string, unknown>;
-      const timestamp = typeof item.timestamp === "string" ? item.timestamp : new Date().toISOString();
-      const temperatureC = coerceNumber(item.temperatureC, 0);
-      const precipitationMm = coerceNumber(item.precipitationMm, currentFallback.precipitationMm);
-      const windKmh = coerceNumber(item.windKmh, 0);
-      const humidity = coerceNumber(item.humidity, currentFallback.humidity);
+  for (const raw of rows) {
+    if (!raw || typeof raw !== "object") {
+      continue;
+    }
 
-      const explicitProbability = item.rainProbabilityPct;
-      const rainProbabilityPct = normalizeRainProbabilityPct(
-        typeof explicitProbability === "number" || typeof explicitProbability === "string"
-          ? Number(explicitProbability)
-          : estimateRainProbabilityPct(precipitationMm, humidity, currentFallback.condition)
-      );
+    const item = raw as Record<string, unknown>;
+    const timestamp = typeof item.timestamp === "string" ? item.timestamp : new Date().toISOString();
+    const temperatureC = coerceNumber(item.temperatureC, 0);
+    const precipitationMm = coerceNumber(item.precipitationMm, currentFallback.precipitationMm);
+    const windKmh = coerceNumber(item.windKmh, 0);
+    const humidity = coerceNumber(item.humidity, currentFallback.humidity);
+    const windGustKmh = coerceOptionalNumber(item.windGustKmh);
+    const shortwaveRadiationWm2 = coerceOptionalNumber(item.shortwaveRadiationWm2);
+    const directRadiationWm2 = coerceOptionalNumber(item.directRadiationWm2);
+    const diffuseRadiationWm2 = coerceOptionalNumber(item.diffuseRadiationWm2);
+    const directNormalIrradianceWm2 = coerceOptionalNumber(item.directNormalIrradianceWm2);
+    const soilTemperature0Cm = coerceOptionalNumber(item.soilTemperature0Cm);
+    const soilTemperature6Cm = coerceOptionalNumber(item.soilTemperature6Cm);
+    const soilTemperature18Cm = coerceOptionalNumber(item.soilTemperature18Cm);
+    const soilTemperature54Cm = coerceOptionalNumber(item.soilTemperature54Cm);
+
+    let airQuality: WeatherForecastHour["airQuality"] | undefined;
+    if (item.airQuality && typeof item.airQuality === "object") {
+      const normalized = item.airQuality as Record<string, unknown>;
+      airQuality = {
+        usAqi: coerceOptionalNumber(normalized.usAqi),
+        europeanAqi: coerceOptionalNumber(normalized.europeanAqi),
+        pm2_5UgM3: coerceOptionalNumber(normalized.pm2_5UgM3),
+        pm10UgM3: coerceOptionalNumber(normalized.pm10UgM3),
+        ozoneUgM3: coerceOptionalNumber(normalized.ozoneUgM3),
+        nitrogenDioxideUgM3: coerceOptionalNumber(normalized.nitrogenDioxideUgM3),
+        sulphurDioxideUgM3: coerceOptionalNumber(normalized.sulphurDioxideUgM3),
+        carbonMonoxideUgM3: coerceOptionalNumber(normalized.carbonMonoxideUgM3),
+        uvIndex: coerceOptionalNumber(normalized.uvIndex)
+      };
+    }
+
+    const explicitProbability = item.rainProbabilityPct;
+    const rainProbabilityPct = normalizeRainProbabilityPct(
+      typeof explicitProbability === "number" || typeof explicitProbability === "string"
+        ? Number(explicitProbability)
+        : estimateRainProbabilityPct(precipitationMm, humidity, currentFallback.condition)
+    );
+
+    normalizedRows.push({
+      timestamp,
+      temperatureC,
+      precipitationMm,
+      rainProbabilityPct,
+      windKmh,
+      humidity,
+      windGustKmh,
+      shortwaveRadiationWm2,
+      directRadiationWm2,
+      diffuseRadiationWm2,
+      directNormalIrradianceWm2,
+      soilTemperature0Cm,
+      soilTemperature6Cm,
+      soilTemperature18Cm,
+      soilTemperature54Cm,
+      airQuality
+    });
+  }
+
+  return normalizedRows.sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+}
+
+function mergeNumberPreferringExisting(
+  currentValue: number | undefined,
+  fallbackValue: number | undefined
+): number | undefined {
+  if (typeof currentValue === "number" && Number.isFinite(currentValue)) {
+    return currentValue;
+  }
+  if (typeof fallbackValue === "number" && Number.isFinite(fallbackValue)) {
+    return fallbackValue;
+  }
+  return undefined;
+}
+
+async function enrichWithOpenMeteoSupplements(
+  lat: number,
+  lon: number,
+  weather: ProviderWeatherData
+): Promise<ProviderWeatherData> {
+  const forecastHours = Math.max(12, weather.forecast.length);
+
+  try {
+    const [weatherSupplement, airQualityByHour] = await Promise.all([
+      fetchOpenMeteoWeatherSupplement(lat, lon, forecastHours),
+      fetchOpenMeteoAirQualitySupplement(lat, lon, forecastHours)
+    ]);
+
+    const currentHourKey = toForecastHourKey(weather.current.observedAt);
+    const currentHourlySupplement =
+      weatherSupplement.byHour.get(currentHourKey) ??
+      weatherSupplement.byHour.get(toForecastHourKey(weather.forecast[0]?.timestamp ?? weather.current.observedAt)) ??
+      weatherSupplement.current;
+    const currentAirQuality = airQualityByHour.get(currentHourKey);
+
+    const enrichedForecast = weather.forecast.map((hour) => {
+      const hourKey = toForecastHourKey(hour.timestamp);
+      const supplement = mergeHourlySupplements(hourKey, weatherSupplement.byHour, airQualityByHour);
+      const weatherSupplementSnapshot = supplement.weather;
 
       return {
-        timestamp,
-        temperatureC,
-        precipitationMm,
-        rainProbabilityPct,
-        windKmh,
-        humidity
+        ...hour,
+        windGustKmh: mergeNumberPreferringExisting(hour.windGustKmh, weatherSupplementSnapshot?.windGustKmh),
+        shortwaveRadiationWm2: mergeNumberPreferringExisting(
+          hour.shortwaveRadiationWm2,
+          weatherSupplementSnapshot?.shortwaveRadiationWm2
+        ),
+        directRadiationWm2: mergeNumberPreferringExisting(
+          hour.directRadiationWm2,
+          weatherSupplementSnapshot?.directRadiationWm2
+        ),
+        diffuseRadiationWm2: mergeNumberPreferringExisting(
+          hour.diffuseRadiationWm2,
+          weatherSupplementSnapshot?.diffuseRadiationWm2
+        ),
+        directNormalIrradianceWm2: mergeNumberPreferringExisting(
+          hour.directNormalIrradianceWm2,
+          weatherSupplementSnapshot?.directNormalIrradianceWm2
+        ),
+        soilTemperature0Cm: mergeNumberPreferringExisting(
+          hour.soilTemperature0Cm,
+          weatherSupplementSnapshot?.soilTemperature0Cm
+        ),
+        soilTemperature6Cm: mergeNumberPreferringExisting(
+          hour.soilTemperature6Cm,
+          weatherSupplementSnapshot?.soilTemperature6Cm
+        ),
+        soilTemperature18Cm: mergeNumberPreferringExisting(
+          hour.soilTemperature18Cm,
+          weatherSupplementSnapshot?.soilTemperature18Cm
+        ),
+        soilTemperature54Cm: mergeNumberPreferringExisting(
+          hour.soilTemperature54Cm,
+          weatherSupplementSnapshot?.soilTemperature54Cm
+        ),
+        airQuality: hour.airQuality ?? supplement.airQuality
       };
-    })
-    .filter((item): item is WeatherForecastHour => Boolean(item))
-    .sort((a, b) => a.timestamp.localeCompare(b.timestamp));
+    });
+
+    return {
+      ...weather,
+      current: {
+        ...weather.current,
+        windGustKmh: mergeNumberPreferringExisting(weather.current.windGustKmh, currentHourlySupplement?.windGustKmh),
+        shortwaveRadiationWm2: mergeNumberPreferringExisting(
+          weather.current.shortwaveRadiationWm2,
+          currentHourlySupplement?.shortwaveRadiationWm2
+        ),
+        directRadiationWm2: mergeNumberPreferringExisting(
+          weather.current.directRadiationWm2,
+          currentHourlySupplement?.directRadiationWm2
+        ),
+        diffuseRadiationWm2: mergeNumberPreferringExisting(
+          weather.current.diffuseRadiationWm2,
+          currentHourlySupplement?.diffuseRadiationWm2
+        ),
+        directNormalIrradianceWm2: mergeNumberPreferringExisting(
+          weather.current.directNormalIrradianceWm2,
+          currentHourlySupplement?.directNormalIrradianceWm2
+        ),
+        soilTemperature0Cm: mergeNumberPreferringExisting(
+          weather.current.soilTemperature0Cm,
+          currentHourlySupplement?.soilTemperature0Cm
+        ),
+        soilTemperature6Cm: mergeNumberPreferringExisting(
+          weather.current.soilTemperature6Cm,
+          currentHourlySupplement?.soilTemperature6Cm
+        ),
+        soilTemperature18Cm: mergeNumberPreferringExisting(
+          weather.current.soilTemperature18Cm,
+          currentHourlySupplement?.soilTemperature18Cm
+        ),
+        soilTemperature54Cm: mergeNumberPreferringExisting(
+          weather.current.soilTemperature54Cm,
+          currentHourlySupplement?.soilTemperature54Cm
+        ),
+        airQuality: weather.current.airQuality ?? currentAirQuality
+      },
+      forecast: enrichedForecast
+    };
+  } catch {
+    return weather;
+  }
 }
 
 export async function findNearestRoadPoint(lat: number, lon: number) {
@@ -175,6 +354,7 @@ export async function getCachedWeatherByLocation(lat: number, lon: number): Prom
   );
   const currentRainProbabilityPct =
     normalizedHourlyForecast[0]?.rainProbabilityPct ?? normalizeRainProbabilityPct(fallbackCurrentRainProbabilityPct);
+  const currentFromForecast = normalizedHourlyForecast[0];
 
   return {
     lat,
@@ -186,7 +366,17 @@ export async function getCachedWeatherByLocation(lat: number, lon: number): Prom
       precipitationMm: currentPrecipitationMm,
       rainProbabilityPct: currentRainProbabilityPct,
       windKmh: Number(row.windKmh),
+      windGustKmh: currentFromForecast?.windGustKmh,
       visibilityKm: Number(row.visibilityKm),
+      shortwaveRadiationWm2: currentFromForecast?.shortwaveRadiationWm2,
+      directRadiationWm2: currentFromForecast?.directRadiationWm2,
+      diffuseRadiationWm2: currentFromForecast?.diffuseRadiationWm2,
+      directNormalIrradianceWm2: currentFromForecast?.directNormalIrradianceWm2,
+      soilTemperature0Cm: currentFromForecast?.soilTemperature0Cm,
+      soilTemperature6Cm: currentFromForecast?.soilTemperature6Cm,
+      soilTemperature18Cm: currentFromForecast?.soilTemperature18Cm,
+      soilTemperature54Cm: currentFromForecast?.soilTemperature54Cm,
+      airQuality: currentFromForecast?.airQuality,
       condition: row.condition,
       observedAt: row.observedAt
     },
@@ -234,11 +424,23 @@ async function createWeatherSnapshotInternal(
           precipitationMm: weather.current.precipitationMm,
           rainProbabilityPct: weather.current.rainProbabilityPct,
           windKmh: weather.current.windKmh,
-          humidity: weather.current.humidity
+          humidity: weather.current.humidity,
+          windGustKmh: weather.current.windGustKmh,
+          shortwaveRadiationWm2: weather.current.shortwaveRadiationWm2,
+          directRadiationWm2: weather.current.directRadiationWm2,
+          diffuseRadiationWm2: weather.current.diffuseRadiationWm2,
+          directNormalIrradianceWm2: weather.current.directNormalIrradianceWm2,
+          soilTemperature0Cm: weather.current.soilTemperature0Cm,
+          soilTemperature6Cm: weather.current.soilTemperature6Cm,
+          soilTemperature18Cm: weather.current.soilTemperature18Cm,
+          soilTemperature54Cm: weather.current.soilTemperature54Cm,
+          airQuality: weather.current.airQuality
         }
       ]
     };
   }
+
+  weather = await enrichWithOpenMeteoSupplements(lat, lon, weather);
 
   const { insight, alerts } = await buildRoadInsight(weather.current, weather.forecast);
   const nearestPoint = forcedRoadPointId

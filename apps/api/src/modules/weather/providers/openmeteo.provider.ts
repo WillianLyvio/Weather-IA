@@ -9,8 +9,17 @@ type OpenMeteoResponse = {
     relative_humidity_2m?: number;
     precipitation?: number;
     wind_speed_10m?: number;
+    wind_gusts_10m?: number;
     weather_code?: number;
     visibility?: number;
+    shortwave_radiation?: number;
+    direct_radiation?: number;
+    diffuse_radiation?: number;
+    direct_normal_irradiance?: number;
+    soil_temperature_0cm?: number;
+    soil_temperature_6cm?: number;
+    soil_temperature_18cm?: number;
+    soil_temperature_54cm?: number;
   };
   hourly?: {
     time?: string[];
@@ -19,7 +28,16 @@ type OpenMeteoResponse = {
     precipitation?: number[];
     precipitation_probability?: number[];
     wind_speed_10m?: number[];
+    wind_gusts_10m?: number[];
     visibility?: number[];
+    shortwave_radiation?: number[];
+    direct_radiation?: number[];
+    diffuse_radiation?: number[];
+    direct_normal_irradiance?: number[];
+    soil_temperature_0cm?: number[];
+    soil_temperature_6cm?: number[];
+    soil_temperature_18cm?: number[];
+    soil_temperature_54cm?: number[];
   };
 };
 
@@ -71,9 +89,9 @@ export class OpenMeteoProvider implements WeatherProvider {
         longitude: lon,
         timezone: "auto",
         current:
-          "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,weather_code,visibility",
+          "temperature_2m,relative_humidity_2m,precipitation,wind_speed_10m,wind_gusts_10m,weather_code,visibility,shortwave_radiation,direct_radiation,diffuse_radiation,direct_normal_irradiance,soil_temperature_0cm,soil_temperature_6cm,soil_temperature_18cm,soil_temperature_54cm",
         hourly:
-          "temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,wind_speed_10m,visibility",
+          "temperature_2m,relative_humidity_2m,precipitation,precipitation_probability,wind_speed_10m,wind_gusts_10m,visibility,shortwave_radiation,direct_radiation,diffuse_radiation,direct_normal_irradiance,soil_temperature_0cm,soil_temperature_6cm,soil_temperature_18cm,soil_temperature_54cm",
         forecast_hours: 12
       }
     });
@@ -99,7 +117,18 @@ export class OpenMeteoProvider implements WeatherProvider {
             estimateRainProbabilityPct(precipitationMm, humidity, getConditionFromCode(current.weather_code))
         ),
         windKmh: Number(hourly.wind_speed_10m?.[index] ?? current.wind_speed_10m ?? 0),
-        humidity
+        humidity,
+        windGustKmh: Number(hourly.wind_gusts_10m?.[index] ?? current.wind_gusts_10m ?? 0),
+        shortwaveRadiationWm2: Number(hourly.shortwave_radiation?.[index] ?? current.shortwave_radiation ?? 0),
+        directRadiationWm2: Number(hourly.direct_radiation?.[index] ?? current.direct_radiation ?? 0),
+        diffuseRadiationWm2: Number(hourly.diffuse_radiation?.[index] ?? current.diffuse_radiation ?? 0),
+        directNormalIrradianceWm2: Number(
+          hourly.direct_normal_irradiance?.[index] ?? current.direct_normal_irradiance ?? 0
+        ),
+        soilTemperature0Cm: Number(hourly.soil_temperature_0cm?.[index] ?? current.soil_temperature_0cm ?? 0),
+        soilTemperature6Cm: Number(hourly.soil_temperature_6cm?.[index] ?? current.soil_temperature_6cm ?? 0),
+        soilTemperature18Cm: Number(hourly.soil_temperature_18cm?.[index] ?? current.soil_temperature_18cm ?? 0),
+        soilTemperature54Cm: Number(hourly.soil_temperature_54cm?.[index] ?? current.soil_temperature_54cm ?? 0)
       };
     });
 
@@ -117,7 +146,18 @@ export class OpenMeteoProvider implements WeatherProvider {
         precipitationMm: Number(current.precipitation ?? 0),
         rainProbabilityPct: currentRainProbabilityPct,
         windKmh: Number(current.wind_speed_10m ?? 0),
+        windGustKmh: Number(current.wind_gusts_10m ?? 0),
         visibilityKm: Number(((current.visibility ?? hourly.visibility?.[0] ?? 10000) / 1000).toFixed(2)),
+        shortwaveRadiationWm2: Number(current.shortwave_radiation ?? hourly.shortwave_radiation?.[0] ?? 0),
+        directRadiationWm2: Number(current.direct_radiation ?? hourly.direct_radiation?.[0] ?? 0),
+        diffuseRadiationWm2: Number(current.diffuse_radiation ?? hourly.diffuse_radiation?.[0] ?? 0),
+        directNormalIrradianceWm2: Number(
+          current.direct_normal_irradiance ?? hourly.direct_normal_irradiance?.[0] ?? 0
+        ),
+        soilTemperature0Cm: Number(current.soil_temperature_0cm ?? hourly.soil_temperature_0cm?.[0] ?? 0),
+        soilTemperature6Cm: Number(current.soil_temperature_6cm ?? hourly.soil_temperature_6cm?.[0] ?? 0),
+        soilTemperature18Cm: Number(current.soil_temperature_18cm ?? hourly.soil_temperature_18cm?.[0] ?? 0),
+        soilTemperature54Cm: Number(current.soil_temperature_54cm ?? hourly.soil_temperature_54cm?.[0] ?? 0),
         condition: currentCondition,
         observedAt: new Date(current.time).toISOString()
       },

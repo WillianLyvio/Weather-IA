@@ -29,6 +29,15 @@ type OpenMeteoClimateResponse = {
   };
 };
 
+type OpenMeteoAirQualityResponse = {
+  hourly?: {
+    us_aqi?: Array<number | null>;
+    european_aqi?: Array<number | null>;
+    pm2_5?: Array<number | null>;
+    pm10?: Array<number | null>;
+  };
+};
+
 type MonthlyAggregate = {
   month: string;
   temperatureSum: number;
@@ -42,6 +51,7 @@ type MonthlyAggregate = {
 
 const CLIMATE_SOURCE = "Open-Meteo Climate API";
 const CLIMATE_MODEL = "MRI_AGCM3_2_S";
+const AIR_QUALITY_SOURCE = "Open-Meteo Air Quality API";
 
 function normalizeTerm(value: string) {
   return value
@@ -138,6 +148,36 @@ function buildDailySummary(
     return "Dia mais seco, com baixa probabilidade de chuva relevante.";
   }
   return "Condicao geral estavel, com chuva fraca e baixo impacto operacional.";
+}
+
+function average(values: Array<number | null | undefined>): number {
+  const valid = values.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  if (!valid.length) {
+    return 0;
+  }
+  const sum = valid.reduce((acc, value) => acc + value, 0);
+  return Number((sum / valid.length).toFixed(2));
+}
+
+function max(values: Array<number | null | undefined>): number {
+  const valid = values.filter((value): value is number => typeof value === "number" && Number.isFinite(value));
+  if (!valid.length) {
+    return 0;
+  }
+  return Number(Math.max(...valid).toFixed(2));
+}
+
+function classifyAirQualityOutlook(usAqiMax: number): "BOA" | "MODERADA" | "RUIM" | "MUITO_RUIM" {
+  if (usAqiMax >= 151) {
+    return "MUITO_RUIM";
+  }
+  if (usAqiMax >= 101) {
+    return "RUIM";
+  }
+  if (usAqiMax >= 51) {
+    return "MODERADA";
+  }
+  return "BOA";
 }
 
 async function listRoadPoints(): Promise<RoadPointRow[]> {
@@ -339,9 +379,48 @@ async function fetchFutureMonthlyForecast(lat: number, lon: number, months: numb
   return aggregateMonthlyForecast(response.data.daily, months + 1);
 }
 
+async function fetchAirQualitySummary(lat: number, lon: number): Promise<NonNullable<FutureForecastResponse["airQuality"]>> {
+  const response = await axios.get<OpenMeteoAirQualityResponse>("https://air-quality-api.open-meteo.com/v1/air-quality", {
+    params: {
+      latitude: lat,
+      longitude: lon,
+      timezone: "America/Cuiaba",
+      forecast_hours: 120,
+      hourly: "us_aqi,european_aqi,pm2_5,pm10"
+    }
+  });
+
+  const hourly = response.data.hourly;
+  const usAqiValues = hourly?.us_aqi ?? [];
+  const europeanAqiValues = hourly?.european_aqi ?? [];
+  const pm2_5Values = hourly?.pm2_5 ?? [];
+  const pm10Values = hourly?.pm10 ?? [];
+
+  const usAqiMean = average(usAqiValues);
+  const usAqiMax = max(usAqiValues);
+  const europeanAqiMean = average(europeanAqiValues);
+  const europeanAqiMax = max(europeanAqiValues);
+
+  return {
+    source: AIR_QUALITY_SOURCE,
+    generatedAt: new Date().toISOString(),
+    hours: 120,
+    usAqiMean,
+    usAqiMax,
+    europeanAqiMean,
+    europeanAqiMax,
+    pm2_5MeanUgM3: average(pm2_5Values),
+    pm10MeanUgM3: average(pm10Values),
+    outlook: classifyAirQualityOutlook(usAqiMax)
+  };
+}
+
 export async function getFutureForecastByLocation(params: ForecastParams): Promise<FutureForecastResponse> {
   const location = await resolveForecastLocation(params);
-  const forecast = await fetchFutureMonthlyForecast(location.lat, location.lon, params.months);
+  const [forecast, airQuality] = await Promise.all([
+    fetchFutureMonthlyForecast(location.lat, location.lon, params.months),
+    fetchAirQualitySummary(location.lat, location.lon)
+  ]);
 
   return {
     source: CLIMATE_SOURCE,
@@ -349,6 +428,7 @@ export async function getFutureForecastByLocation(params: ForecastParams): Promi
     monthsRequested: params.months,
     generatedAt: new Date().toISOString(),
     location,
+    airQuality,
     forecast
   };
 }

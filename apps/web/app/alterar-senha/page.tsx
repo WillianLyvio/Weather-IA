@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { AppShell } from "../../components/layout/app-shell";
 import { ProtectedRoute } from "../../components/layout/protected-route";
-import { apiFetch } from "../../lib/api";
+import { ApiError, apiFetch } from "../../lib/api";
 import { useAuth } from "../../providers/auth-provider";
 
 interface PasswordStrengthError {
@@ -87,7 +87,7 @@ export default function ChangePasswordPage() {
 
     setLoading(true);
     try {
-      const response = await apiFetch("/api/auth/change-password", {
+      await apiFetch("/api/auth/change-password", {
         method: "POST",
         body: JSON.stringify({
           currentPassword,
@@ -95,13 +95,6 @@ export default function ChangePasswordPage() {
           confirmPassword
         })
       });
-
-      if (!response.ok) {
-        const data = (await response.json()) as PasswordStrengthError;
-        const errorMessage = data.errors?.join("; ") || data.message || "Erro ao alterar senha";
-        setError(errorMessage);
-        return;
-      }
 
       setSuccess(true);
       setCurrentPassword("");
@@ -112,6 +105,11 @@ export default function ChangePasswordPage() {
         router.push("/dashboard");
       }, 2000);
     } catch (err) {
+      if (err instanceof ApiError) {
+        setError(err.message || "Erro ao alterar senha");
+        return;
+      }
+
       setError("Erro ao conectar com o servidor");
     } finally {
       setLoading(false);

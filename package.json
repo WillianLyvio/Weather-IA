@@ -14,6 +14,11 @@
     "build:shared": "npm --workspace @nro-weather/shared run build",
     "build:api": "npm --workspace @nro-weather/api run build",
     "build:web": "npm --workspace @nro-weather/web run build",
+    "deploy:local": "powershell -ExecutionPolicy Bypass -File scripts/windows/deploy-local.ps1",
+    "start:local": "powershell -ExecutionPolicy Bypass -File scripts/windows/start-nro-weather.ps1",
+    "stop:local": "powershell -ExecutionPolicy Bypass -File scripts/windows/stop-nro-weather.ps1",
+    "autostart:install": "powershell -ExecutionPolicy Bypass -File scripts/windows/install-autostart.ps1",
+    "autostart:remove": "powershell -ExecutionPolicy Bypass -File scripts/windows/remove-autostart.ps1",
     "lint": "npm-run-all lint:api lint:web",
     "lint:api": "npm --workspace @nro-weather/api run lint",
     "lint:web": "npm --workspace @nro-weather/web run lint"

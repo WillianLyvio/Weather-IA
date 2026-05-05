@@ -27,7 +27,7 @@ async function parseResponse<T>(response: Response): Promise<T> {
 export async function apiFetch<T>(
   path: string,
   options: RequestInit = {},
-  token?: string
+  token?: string | null
 ): Promise<T> {
   const response = await fetch(`${API_URL}${path}`, {
     ...options,

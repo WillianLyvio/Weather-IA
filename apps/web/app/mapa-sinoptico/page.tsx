@@ -4,7 +4,7 @@ import type { RoadSynopticResponse } from "@nro-weather/shared";
 import type { FeatureCollection, LineString } from "geojson";
 import { AlertTriangle, Loader2, RefreshCw, Route, ThermometerSun } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import Map, { Layer, NavigationControl, Source, type MapLayerMouseEvent } from "react-map-gl/maplibre";
+import Map, { Layer, NavigationControl, Source, type LayerProps, type MapLayerMouseEvent } from "react-map-gl/maplibre";
 import { AppShell } from "../../components/layout/app-shell";
 import { ProtectedRoute } from "../../components/layout/protected-route";
 import { apiFetch } from "../../lib/api";
@@ -53,18 +53,18 @@ export default function MapaSinopticoPage() {
     [data]
   );
 
-  const lineLayer = useMemo(
+  const lineLayer = useMemo<LayerProps>(
     () => ({
       id: "synoptic-lines",
-      type: "line" as const,
+      type: "line",
       paint: {
-        "line-color": ["get", "strokeColor"],
+        "line-color": ["get", "strokeColor"] as any,
         "line-width": [
           "case",
           ["==", ["get", "segmentId"], selectedSegmentId ?? "__none__"],
           8,
           5
-        ],
+        ] as any,
         "line-opacity": 0.92
       }
     }),
@@ -142,7 +142,9 @@ export default function MapaSinopticoPage() {
               </div>
               <button
                 type="button"
-                onClick={loadSynopticMap}
+                onClick={() => {
+                  void loadSynopticMap();
+                }}
                 disabled={loading}
                 className="inline-flex items-center gap-2 rounded-xl border border-nro-blue/20 bg-white px-3 py-2 text-xs font-semibold text-nro-navy transition hover:border-nro-blue/40 disabled:opacity-70"
               >

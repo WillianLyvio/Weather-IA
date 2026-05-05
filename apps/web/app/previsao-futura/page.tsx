@@ -381,6 +381,38 @@ export default function PrevisaoFuturaPage() {
                 </p>
               </div>
 
+              {result.airQuality ? (
+                <div className="mt-4 grid gap-3 rounded-xl border border-nro-blue/10 bg-white/80 p-3 text-xs text-nro-navy md:grid-cols-2 xl:grid-cols-5">
+                  <div>
+                    <p className="uppercase text-nro-blue">Qualidade do ar</p>
+                    <p className="font-semibold">{result.airQuality.outlook}</p>
+                  </div>
+                  <div>
+                    <p className="uppercase text-nro-blue">US AQI medio / max</p>
+                    <p className="font-semibold">
+                      {result.airQuality.usAqiMean.toFixed(1)} / {result.airQuality.usAqiMax.toFixed(1)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="uppercase text-nro-blue">EU AQI medio / max</p>
+                    <p className="font-semibold">
+                      {result.airQuality.europeanAqiMean.toFixed(1)} / {result.airQuality.europeanAqiMax.toFixed(1)}
+                    </p>
+                  </div>
+                  <div>
+                    <p className="uppercase text-nro-blue">PM2.5 medio</p>
+                    <p className="font-semibold">{result.airQuality.pm2_5MeanUgM3.toFixed(1)} ug/m3</p>
+                  </div>
+                  <div>
+                    <p className="uppercase text-nro-blue">PM10 medio</p>
+                    <p className="font-semibold">{result.airQuality.pm10MeanUgM3.toFixed(1)} ug/m3</p>
+                  </div>
+                  <p className="md:col-span-2 xl:col-span-5 text-[11px] text-nro-blue">
+                    Fonte: {result.airQuality.source} | janela: {result.airQuality.hours} horas
+                  </p>
+                </div>
+              ) : null}
+
               <div className="mt-4 overflow-auto">
                 <table className="min-w-full text-left text-xs">
                   <thead className="text-[11px] uppercase text-nro-blue">

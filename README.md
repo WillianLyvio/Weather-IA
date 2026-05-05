@@ -1,128 +1,120 @@
-# NRO Weather IA
+﻿# NRO Weather IA
 
-Plataforma full-stack para monitoramento climático inteligente da BR-163 no Mato Grosso, com:
+Plataforma full-stack para monitoramento climatico da BR-163 (MT), com mapa interativo, previsao, insights operacionais e relatorios.
 
-- mapa interativo por coordenadas;
-- previsão em tempo real;
-- insights de risco operacional;
-- dashboard gerencial;
-- relatórios com exportação PDF/Excel;
-- autenticação JWT com perfis (`ADMIN`, `SUPERVISOR`, `VISUALIZADOR`).
+## 1. Arquitetura
 
-## Stack
-
-- Frontend: Next.js 14 + React + Tailwind + Mapbox + Recharts
-- Backend: Node.js + Express + TypeScript + Zod + JWT
+- Monorepo com npm workspaces
+- Frontend: Next.js 14 (`apps/web`)
+- Backend: Node.js + Express + TypeScript (`apps/api`)
+- Tipos compartilhados: `packages/shared`
 - Banco: PostgreSQL + PostGIS
-- Integrações clima: OpenWeatherMap + HG Brasil (fallback)
-- Jobs: `node-cron` para atualização periódica
+- Integracoes:
+  - OpenWeatherMap
+  - HG Brasil
+  - Open-Meteo (previsao, qualidade do ar, historico)
 
-## Estrutura
+## 2. Requisitos
+
+- Node.js 20+ (recomendado)
+- npm 9+
+- Docker Desktop
+- Windows PowerShell (para scripts locais de operacao)
+
+## 3. Estrutura de pastas
 
 ```text
 .
-├─ apps/
-│  ├─ api/        # Backend REST + cron + relatórios
-│  └─ web/        # Frontend Next.js
-├─ packages/
-│  └─ shared/     # Tipos compartilhados
-├─ infrastructure/
-│  └─ postgres/   # Scripts iniciais do banco
-└─ docker-compose.yml
+|- apps/
+|  |- api/
+|  |- web/
+|- packages/
+|  |- shared/
+|- infrastructure/
+|  |- postgres/
+|- scripts/
+|  |- windows/
 ```
 
-## Requisitos
+## 4. Variaveis de ambiente
 
-- Node.js 20+ recomendado (o projeto funciona com 19.x, mas com warnings de engine)
-- Docker + Docker Compose
+### 4.1 API (`apps/api/.env`)
 
-## Setup rápido
+Crie a partir do exemplo:
 
-1. Instale dependências:
+```bash
+copy apps\\api\\.env.example apps\\api\\.env
+```
+
+Campos principais:
+
+- `NODE_ENV`
+- `PORT`
+- `DATABASE_URL`
+- `JWT_SECRET`
+- `JWT_EXPIRES_IN`
+- `CORS_ORIGIN`
+- `OPENWEATHER_API_KEY`
+- `HGBRASIL_API_KEY`
+- `OPENAI_API_KEY` (opcional)
+- `OPENAI_MODEL`
+- `CRON_ENABLED`
+- `WEATHER_SYNC_CRON`
+- `DEFAULT_ADMIN_EMAIL` (opcional)
+- `DEFAULT_ADMIN_PASSWORD` (opcional)
+
+### 4.2 WEB (`apps/web/.env.local`)
+
+Crie a partir do exemplo:
+
+```bash
+copy apps\\web\\.env.example apps\\web\\.env.local
+```
+
+Campos principais:
+
+- `NEXT_PUBLIC_API_URL`
+- `NEXT_PUBLIC_MAPBOX_TOKEN`
+
+## 5. Setup inicial (primeira execucao)
+
+### 5.1 Instalar dependencias
 
 ```bash
 npm install
 ```
 
-2. Suba banco com PostGIS:
+### 5.2 Subir banco local
 
 ```bash
 docker compose up -d
 ```
 
-3. Configure variáveis:
-
-- copie `apps/api/.env.example` para `apps/api/.env`
-- copie `apps/web/.env.example` para `apps/web/.env.local`
-
-4. Rode migração e seed:
+### 5.3 Aplicar schema/migracao
 
 ```bash
 npm --workspace @nro-weather/api run db:migrate
+```
+
+### 5.4 Popular dados iniciais (seed)
+
+```bash
 npm --workspace @nro-weather/api run db:seed
 ```
 
-5. Inicie frontend + backend:
+### 5.5 Rodar em desenvolvimento
 
 ```bash
 npm run dev
-
-### Logo do sistema
-
-Para usar a logo oficial no frontend, salve o arquivo em:
-
-`apps/web/public/logo-nro-weather-ia.png`
-
-O sistema carrega automaticamente essa imagem no login e no cabeçalho.
 ```
 
-## Acessos e URLs
+URLs locais:
 
 - Web: `http://localhost:3000`
 - API: `http://localhost:4000`
 - Health: `http://localhost:4000/health`
 
-Usuário admin inicial:
-
-- Este sistema não usa mais credenciais padrão fixas.
-- O admin inicial será criado apenas se as variáveis `DEFAULT_ADMIN_EMAIL` e `DEFAULT_ADMIN_PASSWORD` estiverem definidas em `apps/api/.env`.
-
-## Variáveis principais
-
-### `apps/api/.env`
-
-- `DATABASE_URL`
-- `JWT_SECRET`
-- `OPENWEATHER_API_KEY`
-- `HGBRASIL_API_KEY`
-- `OPENAI_API_KEY` (opcional)
-- `CRON_ENABLED`
-- `WEATHER_SYNC_CRON`
-
-### `apps/web/.env.local`
-
-- `NEXT_PUBLIC_API_URL`
-- `NEXT_PUBLIC_MAPBOX_TOKEN`
-
-## Funcionalidades implementadas
-
-- Login JWT com RBAC por perfil
-- Mapa da BR-163 com clique em qualquer ponto (lat/lon)
-- Consulta climática automática por coordenada
-- Histórico climático no PostGIS
-- Insights automáticos:
-  - risco de chuva intensa
-  - risco de alagamento
-  - condição da pista
-  - visibilidade
-  - sugestão de janela de tráfego
-- Dashboard com KPIs, gráfico de chuva e pontos críticos
-- Relatórios por filtro (período/evento/trecho) + exportações PDF/Excel
-- Gestão de usuários (ADMIN)
-- Cron de atualização periódica para pontos da BR-163
-- Logs básicos no banco
-
-## Scripts úteis
+## 6. Comandos principais
 
 ```bash
 npm run dev
@@ -132,7 +124,67 @@ npm --workspace @nro-weather/api run db:migrate
 npm --workspace @nro-weather/api run db:seed
 ```
 
-## Endpoints principais (API)
+## 7. Deploy local no Windows (sem VS Code)
+
+### 7.1 Deploy completo local
+
+Executa instalacao (opcional), build de producao, migracao e start em background:
+
+```bash
+npm run deploy:local
+```
+
+### 7.2 Iniciar sistema ja buildado
+
+```bash
+npm run start:local
+```
+
+### 7.3 Parar sistema
+
+```bash
+npm run stop:local
+```
+
+### 7.4 Autostart no login do Windows
+
+Instalar:
+
+```bash
+npm run autostart:install
+```
+
+Remover:
+
+```bash
+npm run autostart:remove
+```
+
+Observacao: se nao houver permissao no Agendador do Windows, o sistema cria fallback automatico na pasta Startup do usuario.
+
+### 7.5 Logs de producao local
+
+- `.runtime/logs/api.out.log`
+- `.runtime/logs/api.err.log`
+- `.runtime/logs/web.out.log`
+- `.runtime/logs/web.err.log`
+
+## 8. Funcionalidades climaticas
+
+- Clima em tempo real por coordenada e por eixo da rodovia
+- Previsao horaria enriquecida com:
+  - rajadas de vento
+  - radiacao solar (GHI, direta, difusa, DNI)
+  - temperatura do solo (0cm, 6cm, 18cm, 54cm)
+  - qualidade do ar (AQI US/EU, PM2.5, PM10 e poluentes)
+- Previsao futura mensal com resumo de qualidade do ar
+- Relatorios com enriquecimento via API historica:
+  - vento e rajadas
+  - radiacao solar
+  - temperatura do solo por camadas
+- Exportacao em PDF e Excel
+
+## 9. Endpoints principais
 
 - `POST /api/auth/login`
 - `POST /api/auth/register`
@@ -142,20 +194,32 @@ npm --workspace @nro-weather/api run db:seed
 - `GET /api/weather/point?lat={lat}&lon={lon}`
 - `GET /api/weather/history`
 - `POST /api/weather/sync`
-- `GET /api/dashboard/overview`
+- `GET /api/forecast/monthly`
 - `GET /api/reports`
 - `GET /api/reports/export/pdf`
 - `GET /api/reports/export/excel`
-- `GET /api/users` (ADMIN)
-- `POST /api/users` (ADMIN)
-- `PATCH /api/users/:id` (ADMIN)
 
-## Produção
+## 10. Troubleshooting rapido
 
-- Frontend: deploy em Vercel, Netlify ou container Node.
-- Backend: deploy em container Node com variáveis de ambiente.
-- Banco: PostgreSQL gerenciado com extensão PostGIS habilitada.
-- Recomendações:
-  - usar Redis para cache de clima;
-  - adicionar observabilidade (OpenTelemetry + dashboard logs);
-  - criar filas para processamento assíncrono de alertas.
+### Docker nao sobe
+
+- Abra o Docker Desktop
+- Rode novamente: `docker compose up -d`
+
+### Porta ocupada (3000 ou 4000)
+
+- Pare servicos: `npm run stop:local`
+- Inicie novamente: `npm run start:local`
+
+### Erro de build
+
+- Rode: `npm run build`
+- Corrija o erro apontado e execute `npm run deploy:local` novamente
+
+## 11. Seguranca e operacao
+
+- Use `JWT_SECRET` forte
+- Nunca versionar `.env` com segredos reais
+- Mantenha backups do banco
+- Execute revisao periodica de dependencias (`npm audit`)
+

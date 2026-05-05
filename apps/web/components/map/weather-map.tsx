@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import type { WeatherPointResponse } from "@nro-weather/shared";
 import { FileText, Loader2, MapPin, Wind } from "lucide-react";
@@ -104,7 +104,7 @@ export function WeatherMap({
                   {weatherData.roadReference.kmDisplay} | {weatherData.roadReference.highwayCode}
                 </p>
                 <p className="text-xs text-nro-blue">
-                  {weatherData.roadReference.segmentName} | distancia ao eixo:{" "}
+                  {weatherData.roadReference.segmentName} | distancia ao eixo: {" "}
                   {weatherData.roadReference.distanceToAxisM.toFixed(1)} m
                 </p>
               </div>
@@ -116,9 +116,7 @@ export function WeatherMap({
                 <p className="mt-1 font-semibold">
                   {weatherData.agent.name} | fonte: {weatherData.agent.selectedProvider}
                 </p>
-                <p className="text-xs">
-                  checado em {new Date(weatherData.agent.checkedAt).toLocaleTimeString("pt-BR")}
-                </p>
+                <p className="text-xs">checado em {new Date(weatherData.agent.checkedAt).toLocaleTimeString("pt-BR")}</p>
               </div>
             ) : null}
 
@@ -133,9 +131,33 @@ export function WeatherMap({
               <p>Chance de chuva: {weatherData.current.rainProbabilityPct}%</p>
               <p className="flex items-center gap-1">
                 <Wind className="h-4 w-4 text-nro-teal" />
-                Vento: {weatherData.current.windKmh.toFixed(1)} km/h | Visibilidade:{" "}
+                Vento: {weatherData.current.windKmh.toFixed(1)} km/h | Visibilidade: {" "}
                 {weatherData.current.visibilityKm.toFixed(1)} km
               </p>
+              {typeof weatherData.current.windGustKmh === "number" ? (
+                <p>Rajada de vento: {weatherData.current.windGustKmh.toFixed(1)} km/h</p>
+              ) : null}
+              {typeof weatherData.current.shortwaveRadiationWm2 === "number" ? (
+                <p>
+                  Radiacao solar: {weatherData.current.shortwaveRadiationWm2.toFixed(1)} W/m2 | DNI: {" "}
+                  {(weatherData.current.directNormalIrradianceWm2 ?? 0).toFixed(1)} W/m2
+                </p>
+              ) : null}
+              {typeof weatherData.current.soilTemperature0Cm === "number" ? (
+                <p>
+                  Solo (0/6/18/54 cm): {weatherData.current.soilTemperature0Cm.toFixed(1)} / {" "}
+                  {(weatherData.current.soilTemperature6Cm ?? 0).toFixed(1)} / {" "}
+                  {(weatherData.current.soilTemperature18Cm ?? 0).toFixed(1)} / {" "}
+                  {(weatherData.current.soilTemperature54Cm ?? 0).toFixed(1)} C
+                </p>
+              ) : null}
+              {weatherData.current.airQuality ? (
+                <p>
+                  Qualidade do ar: US AQI {weatherData.current.airQuality.usAqi ?? "-"} | EU AQI {" "}
+                  {weatherData.current.airQuality.europeanAqi ?? "-"} | PM2.5 {" "}
+                  {weatherData.current.airQuality.pm2_5UgM3 ?? "-"} ug/m3
+                </p>
+              ) : null}
             </div>
 
             <div className="rounded-xl bg-nro-blue/10 p-3">
@@ -159,22 +181,29 @@ export function WeatherMap({
                         minute: "2-digit"
                       })}
                     </p>
+                    <p>Temp: {hour.temperatureC.toFixed(1)}°C | Chuva: {hour.precipitationMm.toFixed(1)} mm</p>
                     <p>
-                      Temp: {hour.temperatureC.toFixed(1)}°C | Chuva: {hour.precipitationMm.toFixed(1)} mm
-                    </p>
-                    <p>
-                      Chance: {hour.rainProbabilityPct}% | Umidade: {hour.humidity}% | Vento:{" "}
+                      Chance: {hour.rainProbabilityPct}% | Umidade: {hour.humidity}% | Vento: {" "}
                       {hour.windKmh.toFixed(1)} km/h
                     </p>
+                    {typeof hour.windGustKmh === "number" ? (
+                      <p>
+                        Rajada: {hour.windGustKmh.toFixed(1)} km/h | Radiacao: {" "}
+                        {(hour.shortwaveRadiationWm2 ?? 0).toFixed(1)} W/m2
+                      </p>
+                    ) : null}
+                    {hour.airQuality ? (
+                      <p>
+                        AQI US: {hour.airQuality.usAqi ?? "-"} | PM10: {hour.airQuality.pm10UgM3 ?? "-"} ug/m3
+                      </p>
+                    ) : null}
                   </div>
                 ))}
               </div>
             </div>
           </div>
         ) : (
-          <p className="text-sm text-nro-blue">
-            Clique em qualquer ponto do mapa para buscar clima em tempo real e previsao.
-          </p>
+          <p className="text-sm text-nro-blue">Clique em qualquer ponto do mapa para buscar clima em tempo real e previsao.</p>
         )}
       </aside>
     </div>

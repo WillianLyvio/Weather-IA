@@ -15,7 +15,17 @@ export interface WeatherCurrent {
   precipitationMm: number;
   rainProbabilityPct: number;
   windKmh: number;
+  windGustKmh?: number;
   visibilityKm: number;
+  shortwaveRadiationWm2?: number;
+  directRadiationWm2?: number;
+  diffuseRadiationWm2?: number;
+  directNormalIrradianceWm2?: number;
+  soilTemperature0Cm?: number;
+  soilTemperature6Cm?: number;
+  soilTemperature18Cm?: number;
+  soilTemperature54Cm?: number;
+  airQuality?: AirQualitySnapshot;
   condition: string;
   observedAt: string;
 }
@@ -26,7 +36,29 @@ export interface WeatherForecastHour {
   precipitationMm: number;
   rainProbabilityPct: number;
   windKmh: number;
+  windGustKmh?: number;
   humidity: number;
+  shortwaveRadiationWm2?: number;
+  directRadiationWm2?: number;
+  diffuseRadiationWm2?: number;
+  directNormalIrradianceWm2?: number;
+  soilTemperature0Cm?: number;
+  soilTemperature6Cm?: number;
+  soilTemperature18Cm?: number;
+  soilTemperature54Cm?: number;
+  airQuality?: AirQualitySnapshot;
+}
+
+export interface AirQualitySnapshot {
+  usAqi?: number;
+  europeanAqi?: number;
+  pm2_5UgM3?: number;
+  pm10UgM3?: number;
+  ozoneUgM3?: number;
+  nitrogenDioxideUgM3?: number;
+  sulphurDioxideUgM3?: number;
+  carbonMonoxideUgM3?: number;
+  uvIndex?: number;
 }
 
 export interface RoadInsight {
@@ -148,6 +180,18 @@ export interface FutureForecastResponse {
     municipality: string;
     pointName?: string;
     kmMarker?: number;
+  };
+  airQuality?: {
+    source: string;
+    generatedAt: string;
+    hours: number;
+    usAqiMean: number;
+    usAqiMax: number;
+    europeanAqiMean: number;
+    europeanAqiMax: number;
+    pm2_5MeanUgM3: number;
+    pm10MeanUgM3: number;
+    outlook: "BOA" | "MODERADA" | "RUIM" | "MUITO_RUIM";
   };
   forecast: MonthlyForecastItem[];
 }

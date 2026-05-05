@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { Loader2, FileSpreadsheet, FileText } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
@@ -7,17 +7,38 @@ import { ProtectedRoute } from "../../components/layout/protected-route";
 import { apiDownload, apiFetch } from "../../lib/api";
 import { useAuth } from "../../providers/auth-provider";
 
-type Segment = { id: string; name: string };
+type Segment = { id: number; name: string };
 
 type ReportRow = {
-  id: string;
+  id: number;
   observedAt: string;
   pointName: string;
   kmMarker: number;
   precipitationMm: number;
   temperatureC: number;
+  windKmh: number;
   riskLevel: string;
   insight: { summary?: string };
+  historicalClimate?: {
+    source: string;
+    temperatureC?: number;
+    windKmh?: number;
+    windGustKmh?: number;
+    windGust10mMaxKmh?: number;
+    shortwaveRadiationWm2?: number;
+    shortwaveRadiationSumMjM2?: number;
+    directRadiationWm2?: number;
+    diffuseRadiationWm2?: number;
+    directNormalIrradianceWm2?: number;
+    soilTemperature0To7Cm?: number;
+    soilTemperature0To7CmMean?: number;
+    soilTemperature7To28Cm?: number;
+    soilTemperature7To28CmMean?: number;
+    soilTemperature28To100Cm?: number;
+    soilTemperature28To100CmMean?: number;
+    soilTemperature100To255Cm?: number;
+    soilTemperature100To255CmMean?: number;
+  };
 };
 
 type ReportResponse = {
@@ -25,6 +46,7 @@ type ReportResponse = {
   stats: {
     totalRecords: number;
     avgRain: number;
+    avgWind: number;
     highRiskRecords: number;
   };
 };
@@ -74,11 +96,7 @@ export default function RelatoriosPage() {
     setError(null);
     setLoading(true);
     try {
-      const result = await apiFetch<ReportResponse>(
-        `/reports${queryString}`,
-        {},
-        token ?? undefined
-      );
+      const result = await apiFetch<ReportResponse>(`/reports${queryString}`, {}, token ?? undefined);
       setReport(result);
     } catch (reportError) {
       setError((reportError as Error).message);
@@ -94,8 +112,7 @@ export default function RelatoriosPage() {
     setDownloading(type);
     try {
       const path = type === "pdf" ? `/reports/export/pdf${queryString}` : `/reports/export/excel${queryString}`;
-      const fileName =
-        type === "pdf" ? `relatorio-climatico-${Date.now()}.pdf` : `relatorio-climatico-${Date.now()}.xlsx`;
+      const fileName = type === "pdf" ? `relatorio-climatico-${Date.now()}.pdf` : `relatorio-climatico-${Date.now()}.xlsx`;
       await apiDownload(path, token, fileName);
     } catch (downloadError) {
       setError((downloadError as Error).message);
@@ -109,9 +126,9 @@ export default function RelatoriosPage() {
       <AppShell>
         <div className="space-y-4">
           <section className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
-            <h1 className="text-xl font-semibold text-nro-navy">Relatórios climáticos</h1>
+            <h1 className="text-xl font-semibold text-nro-navy">Relatorios climaticos</h1>
             <p className="mt-1 text-sm text-nro-blue">
-              Gere relatórios por período, evento e trecho com exportação em PDF e Excel.
+              Gere relatorios por periodo, evento e trecho com exportacao em PDF e Excel.
             </p>
 
             <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
@@ -168,7 +185,7 @@ export default function RelatoriosPage() {
                 disabled={loading}
                 className="mt-6 rounded-xl bg-gradient-to-r from-nro-blue to-nro-teal px-4 py-2 text-sm font-semibold text-white"
               >
-                {loading ? "Consultando..." : "Gerar relatório"}
+                {loading ? "Consultando..." : "Gerar relatorio"}
               </button>
             </div>
 
@@ -198,22 +215,22 @@ export default function RelatoriosPage() {
             </div>
           </section>
 
-          {error && (
-            <section className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">
-              {error}
-            </section>
-          )}
+          {error && <section className="rounded-2xl border border-red-200 bg-red-50 px-4 py-3 text-sm text-red-700">{error}</section>}
 
           {report && (
             <>
-              <section className="grid gap-3 md:grid-cols-3">
+              <section className="grid gap-3 md:grid-cols-4">
                 <article className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
                   <p className="text-xs uppercase text-nro-blue">Registros</p>
                   <p className="text-2xl font-semibold text-nro-navy">{report.stats.totalRecords}</p>
                 </article>
                 <article className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
-                  <p className="text-xs uppercase text-nro-blue">Chuva média</p>
+                  <p className="text-xs uppercase text-nro-blue">Chuva media</p>
                   <p className="text-2xl font-semibold text-nro-navy">{report.stats.avgRain.toFixed(1)} mm</p>
+                </article>
+                <article className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
+                  <p className="text-xs uppercase text-nro-blue">Vento medio</p>
+                  <p className="text-2xl font-semibold text-nro-navy">{report.stats.avgWind.toFixed(1)} km/h</p>
                 </article>
                 <article className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
                   <p className="text-xs uppercase text-nro-blue">Alto risco</p>
@@ -222,7 +239,7 @@ export default function RelatoriosPage() {
               </section>
 
               <section className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
-                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-nro-blue">Histórico</h3>
+                <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-nro-blue">Historico</h3>
                 <div className="overflow-auto">
                   <table className="min-w-full text-left text-sm">
                     <thead className="text-xs uppercase text-nro-blue">
@@ -232,27 +249,43 @@ export default function RelatoriosPage() {
                         <th className="py-2">KM</th>
                         <th className="py-2">Temp</th>
                         <th className="py-2">Chuva</th>
+                        <th className="py-2">Vento</th>
+                        <th className="py-2">Rajada</th>
+                        <th className="py-2">Radiacao</th>
+                        <th className="py-2">Solo 0-7cm</th>
                         <th className="py-2">Risco</th>
                         <th className="py-2">Insight</th>
                       </tr>
                     </thead>
                     <tbody>
-                      {report.rows.map((row) => (
-                        <tr key={row.id} className="border-t border-nro-blue/10">
-                          <td className="py-2">
-                            {new Date(row.observedAt).toLocaleString("pt-BR", {
-                              dateStyle: "short",
-                              timeStyle: "short"
-                            })}
-                          </td>
-                          <td className="py-2 font-medium text-nro-navy">{row.pointName ?? "-"}</td>
-                          <td className="py-2">{row.kmMarker ?? "-"}</td>
-                          <td className="py-2">{row.temperatureC.toFixed(1)}°C</td>
-                          <td className="py-2">{row.precipitationMm.toFixed(1)} mm</td>
-                          <td className="py-2">{row.riskLevel}</td>
-                          <td className="py-2">{row.insight?.summary ?? "-"}</td>
-                        </tr>
-                      ))}
+                      {report.rows.map((row) => {
+                        const historical = row.historicalClimate;
+                        const windValue = historical?.windKmh ?? row.windKmh;
+                        const gustValue = historical?.windGustKmh ?? historical?.windGust10mMaxKmh;
+                        const radiation = historical?.shortwaveRadiationWm2 ?? historical?.shortwaveRadiationSumMjM2;
+                        const soil = historical?.soilTemperature0To7Cm ?? historical?.soilTemperature0To7CmMean;
+
+                        return (
+                          <tr key={row.id} className="border-t border-nro-blue/10">
+                            <td className="py-2">
+                              {new Date(row.observedAt).toLocaleString("pt-BR", {
+                                dateStyle: "short",
+                                timeStyle: "short"
+                              })}
+                            </td>
+                            <td className="py-2 font-medium text-nro-navy">{row.pointName ?? "-"}</td>
+                            <td className="py-2">{row.kmMarker ?? "-"}</td>
+                            <td className="py-2">{(historical?.temperatureC ?? row.temperatureC).toFixed(1)}°C</td>
+                            <td className="py-2">{row.precipitationMm.toFixed(1)} mm</td>
+                            <td className="py-2">{windValue.toFixed(1)} km/h</td>
+                            <td className="py-2">{typeof gustValue === "number" ? `${gustValue.toFixed(1)} km/h` : "-"}</td>
+                            <td className="py-2">{typeof radiation === "number" ? radiation.toFixed(1) : "-"}</td>
+                            <td className="py-2">{typeof soil === "number" ? soil.toFixed(1) : "-"}</td>
+                            <td className="py-2">{row.riskLevel}</td>
+                            <td className="py-2">{row.insight?.summary ?? "-"}</td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>

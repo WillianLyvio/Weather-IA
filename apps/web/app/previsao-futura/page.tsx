@@ -3,7 +3,7 @@
 import type { FutureForecastResponse } from "@nro-weather/shared";
 import { AlertTriangle, CalendarClock, ChevronDown, ChevronRight, Loader2, MapPinned } from "lucide-react";
 import { Fragment, useEffect, useMemo, useState } from "react";
-import Map, { Marker, NavigationControl } from "react-map-gl/maplibre";
+import Map, { Marker, NavigationControl, type MapLayerMouseEvent } from "react-map-gl/maplibre";
 import { AppShell } from "../../components/layout/app-shell";
 import { ProtectedRoute } from "../../components/layout/protected-route";
 import { apiFetch } from "../../lib/api";
@@ -285,7 +285,7 @@ export default function PrevisaoFuturaPage() {
               <Map
                 initialViewState={initialViewState}
                 mapStyle={openStreetMapRasterStyle}
-                onClick={(event) => {
+                onClick={(event: MapLayerMouseEvent) => {
                   setMode("map");
                   setCustomPoint({ lat: event.lngLat.lat, lon: event.lngLat.lng });
                 }}
@@ -304,6 +304,7 @@ export default function PrevisaoFuturaPage() {
                         setMode("point");
                         setSelectedPointId(point.id);
                       }}
+                      aria-label={`Selecionar ${point.name} KM ${point.kmMarker.toFixed(1)}`}
                       title={`${point.name} - KM ${point.kmMarker.toFixed(1)}`}
                       className={`h-3 w-3 rounded-full ring-2 ring-white ${
                         point.isCritical ? "bg-red-500" : "bg-nro-teal"

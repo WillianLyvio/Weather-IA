@@ -73,8 +73,11 @@ export default function LoginPage() {
 
           <form className="space-y-4" onSubmit={onSubmit}>
             <div>
-              <label className="mb-1 block text-sm font-medium text-nro-navy">E-mail</label>
+              <label htmlFor="login-email" className="mb-1 block text-sm font-medium text-nro-navy">
+                E-mail
+              </label>
               <input
+                id="login-email"
                 className="w-full rounded-xl border border-nro-blue/20 bg-white px-4 py-3 text-sm text-nro-navy outline-none transition focus:border-nro-teal"
                 value={email}
                 onChange={(event) => setEmail(event.target.value)}
@@ -83,8 +86,11 @@ export default function LoginPage() {
               />
             </div>
             <div>
-              <label className="mb-1 block text-sm font-medium text-nro-navy">Senha</label>
+              <label htmlFor="login-password" className="mb-1 block text-sm font-medium text-nro-navy">
+                Senha
+              </label>
               <input
+                id="login-password"
                 className="w-full rounded-xl border border-nro-blue/20 bg-white px-4 py-3 text-sm text-nro-navy outline-none transition focus:border-nro-teal"
                 value={password}
                 onChange={(event) => setPassword(event.target.value)}
@@ -94,7 +100,11 @@ export default function LoginPage() {
             </div>
 
             {error && (
-              <p className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700">
+              <p
+                role="alert"
+                aria-live="assertive"
+                className="flex items-center gap-2 rounded-xl border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
+              >
                 <AlertCircle className="h-4 w-4" />
                 {error}
               </p>

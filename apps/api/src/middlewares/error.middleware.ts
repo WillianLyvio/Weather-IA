@@ -19,10 +19,11 @@ export async function errorHandler(
     });
   }
 
-  const safeError = error as Error;
-  await logSystem("error", "api", safeError.message, {
+  const normalizedError = error instanceof Error ? error : new Error("Erro desconhecido");
+  await logSystem("error", "api", normalizedError.message, {
     path: req.originalUrl,
-    method: req.method
+    method: req.method,
+    name: normalizedError.name
   });
 
   return res.status(500).json({

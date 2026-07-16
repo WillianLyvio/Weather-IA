@@ -54,7 +54,7 @@ function PasswordStrengthIndicator({ password }: { password: string }) {
 
 export default function ChangePasswordPage() {
   const router = useRouter();
-  const { loading: authLoading } = useAuth();
+  const { loading: authLoading, token } = useAuth();
   const [currentPassword, setCurrentPassword] = useState("");
   const [newPassword, setNewPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
@@ -87,14 +87,18 @@ export default function ChangePasswordPage() {
 
     setLoading(true);
     try {
-      await apiFetch("/api/auth/change-password", {
-        method: "POST",
-        body: JSON.stringify({
-          currentPassword,
-          newPassword,
-          confirmPassword
-        })
-      });
+      await apiFetch(
+        "/auth/change-password",
+        {
+          method: "POST",
+          body: JSON.stringify({
+            currentPassword,
+            newPassword,
+            confirmPassword
+          })
+        },
+        token
+      );
 
       setSuccess(true);
       setCurrentPassword("");
@@ -180,6 +184,7 @@ export default function ChangePasswordPage() {
                     <button
                       type="button"
                       onClick={() => setShowCurrentPassword(!showCurrentPassword)}
+                      aria-label={showCurrentPassword ? "Ocultar senha atual" : "Mostrar senha atual"}
                       className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
                     >
                       {showCurrentPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -208,6 +213,7 @@ export default function ChangePasswordPage() {
                     <button
                       type="button"
                       onClick={() => setShowNewPassword(!showNewPassword)}
+                      aria-label={showNewPassword ? "Ocultar nova senha" : "Mostrar nova senha"}
                       className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
                     >
                       {showNewPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}
@@ -239,6 +245,7 @@ export default function ChangePasswordPage() {
                     <button
                       type="button"
                       onClick={() => setShowConfirmPassword(!showConfirmPassword)}
+                      aria-label={showConfirmPassword ? "Ocultar confirmacao de senha" : "Mostrar confirmacao de senha"}
                       className="absolute right-3 top-2.5 text-gray-400 hover:text-gray-600"
                     >
                       {showConfirmPassword ? <EyeOff className="w-5 h-5" /> : <Eye className="w-5 h-5" />}

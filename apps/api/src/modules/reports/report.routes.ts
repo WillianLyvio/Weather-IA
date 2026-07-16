@@ -9,8 +9,8 @@ import {
 } from "./report.service";
 
 const reportFiltersSchema = z.object({
-  startDate: z.string().optional(),
-  endDate: z.string().optional(),
+  startDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "startDate deve estar em YYYY-MM-DD").optional(),
+  endDate: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "endDate deve estar em YYYY-MM-DD").optional(),
   eventType: z.string().optional(),
   segmentId: z.string().uuid().optional()
 });

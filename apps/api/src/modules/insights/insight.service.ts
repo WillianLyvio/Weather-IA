@@ -3,10 +3,40 @@ import type { RoadInsight, WeatherCurrent, WeatherForecastHour } from "@nro-weat
 import { env } from "../../config/env";
 
 type AlertDescriptor = {
-  type: "CHUVA_INTENSA" | "ALAGAMENTO" | "VISIBILIDADE" | "VENTO";
+  type: "CHUVA_INTENSA" | "ALAGAMENTO" | "VISIBILIDADE" | "VENTO" | "FRIO";
   level: "BAIXO" | "MODERADO" | "ALTO" | "CRITICO";
   message: string;
 };
+
+function describeColdRisk(forecast: WeatherForecastHour[]): {
+  level: RoadInsight["riskLevel"];
+  text: string;
+} {
+  const coldestHour = forecast.slice(0, 12).reduce<WeatherForecastHour | null>(
+    (coldest, hour) => (!coldest || hour.temperatureC < coldest.temperatureC ? hour : coldest),
+    null
+  );
+
+  if (!coldestHour) {
+    return { level: "BAIXO", text: "Sem previsão horária suficiente para avaliar frio." };
+  }
+
+  const temperature = coldestHour.temperatureC;
+  const time = dayjs(coldestHour.timestamp).format("DD/MM [às] HH:mm");
+  const level: RoadInsight["riskLevel"] =
+    temperature < 10 ? "CRITICO" : temperature < 15 ? "ALTO" : temperature < 18 ? "MODERADO" : "BAIXO";
+
+  const text =
+    level === "CRITICO"
+      ? `Alerta de frio intenso: mínima de ${temperature.toFixed(1)}°C prevista para ${time}.`
+      : level === "ALTO"
+        ? `Alerta de frio: mínima de ${temperature.toFixed(1)}°C prevista para ${time}.`
+        : level === "MODERADO"
+          ? `Atenção para temperatura baixa: mínima de ${temperature.toFixed(1)}°C prevista para ${time}.`
+          : `Sem alerta de frio: mínima prevista de ${temperature.toFixed(1)}°C nas próximas 12 horas.`;
+
+  return { level, text };
+}
 
 function describeRainRisk(rain2h: number): { level: RoadInsight["riskLevel"]; text: string } {
   if (rain2h >= 35) {
@@ -33,6 +63,7 @@ async function generateAiSummary(baseSummary: string, details: string): Promise<
 
   try {
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
+      signal: AbortSignal.timeout(10_000),
       method: "POST",
       headers: {
         "Content-Type": "application/json",
@@ -75,6 +106,7 @@ export async function buildRoadInsight(
   const next2h = forecast.slice(0, 2);
   const rain2h = next2h.reduce((sum, hour) => sum + hour.precipitationMm, 0);
   const rainRisk = describeRainRisk(rain2h);
+  const coldRisk = describeColdRisk(forecast);
 
   const floodLevel: RoadInsight["riskLevel"] =
     rain2h >= 25 || (current.humidity >= 92 && rain2h >= 15)
@@ -123,8 +155,8 @@ export async function buildRoadInsight(
     ? `Melhor janela de tráfego nas próximas horas: ${dayjs(bestWindow.timestamp).format("HH:mm")}, com precipitação estimada de ${bestWindow.precipitationMm.toFixed(1)} mm.`
     : "Sem janela ideal definida para as próximas horas.";
 
-  const riskLevel = pickRiskLevel([rainRisk.level, floodLevel, visibilityLevel]);
-  const summaryBase = `${rainRisk.text} ${floodRiskText} Condição da pista: ${trackCondition.toLowerCase()}.`;
+  const riskLevel = pickRiskLevel([rainRisk.level, coldRisk.level, floodLevel, visibilityLevel]);
+  const summaryBase = `${rainRisk.text} ${coldRisk.text} ${floodRiskText} Condição da pista: ${trackCondition.toLowerCase()}.`;
 
   const summary = await generateAiSummary(
     summaryBase,
@@ -132,6 +164,14 @@ export async function buildRoadInsight(
   );
 
   const alerts: AlertDescriptor[] = [];
+
+  if (coldRisk.level === "MODERADO" || coldRisk.level === "ALTO" || coldRisk.level === "CRITICO") {
+    alerts.push({
+      type: "FRIO",
+      level: coldRisk.level,
+      message: coldRisk.text
+    });
+  }
 
   if (rainRisk.level === "ALTO" || rainRisk.level === "CRITICO") {
     alerts.push({
@@ -169,6 +209,7 @@ export async function buildRoadInsight(
     insight: {
       riskLevel,
       rainRisk: rainRisk.text,
+      coldRisk: coldRisk.text,
       floodRisk: floodRiskText,
       trackCondition,
       visibilityRisk: visibilityText,

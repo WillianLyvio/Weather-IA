@@ -6,7 +6,7 @@
     "dev": "next dev -p 3000",
     "build": "next build",
     "start": "next start -p 3000",
-    "lint": "next lint"
+    "lint": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
     "@nro-weather/shared": "*",
@@ -14,21 +14,21 @@
     "date-fns": "^4.1.0",
     "lucide-react": "^0.476.0",
     "maplibre-gl": "^4.7.1",
-    "next": "^14.2.24",
-    "react": "^18.3.1",
-    "react-dom": "^18.3.1",
-    "react-map-gl": "^7.1.7",
-    "recharts": "^2.15.1"
+    "next": "^16.2.10",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0",
+    "react-map-gl": "^8.1.1",
+    "recharts": "^3.9.2"
   },
   "devDependencies": {
     "@types/geojson": "^7946.0.16",
     "@types/node": "^22.13.10",
-    "@types/react": "^18.3.18",
-    "@types/react-dom": "^18.3.5",
+    "@types/react": "^19.2.17",
+    "@types/react-dom": "^19.2.3",
     "autoprefixer": "^10.4.20",
-    "eslint": "^8.57.1",
-    "eslint-config-next": "^14.2.24",
-    "postcss": "^8.5.3",
+    "eslint": "^9.39.1",
+    "eslint-config-next": "^16.2.10",
+    "postcss": "^8.5.10",
     "tailwindcss": "^3.4.17",
     "typescript": "^5.8.2"
   }

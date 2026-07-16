@@ -158,6 +158,7 @@ export default function UsuariosPage() {
 
             <form className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-5" onSubmit={onCreate}>
               <input
+                aria-label="Nome do usuario"
                 placeholder="Nome"
                 value={form.name}
                 onChange={(event) => setForm((prev) => ({ ...prev, name: event.target.value }))}
@@ -165,6 +166,7 @@ export default function UsuariosPage() {
                 required
               />
               <input
+                aria-label="E-mail do usuario"
                 placeholder="E-mail"
                 type="email"
                 value={form.email}
@@ -173,6 +175,7 @@ export default function UsuariosPage() {
                 required
               />
               <input
+                aria-label="Senha do usuario"
                 placeholder="Senha"
                 type="password"
                 value={form.password}
@@ -181,6 +184,7 @@ export default function UsuariosPage() {
                 required
               />
               <select
+                aria-label="Perfil do usuario"
                 value={form.role}
                 onChange={(event) =>
                   setForm((prev) => ({ ...prev, role: event.target.value as UserItem["role"] }))
@@ -233,6 +237,7 @@ export default function UsuariosPage() {
                           <td className="py-2">{user.email}</td>
                           <td className="py-2">
                             <select
+                              aria-label={`Perfil do usuario ${user.name}`}
                               className="rounded-lg border border-nro-blue/20 px-2 py-1 text-xs"
                               value={user.role}
                               onChange={(event) =>

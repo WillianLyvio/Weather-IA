@@ -9,11 +9,12 @@ interface UserRow {
   role: UserRole;
   password_hash: string;
   is_active: boolean;
+  auth_version: number;
 }
 
 export async function findUserByEmail(email: string): Promise<UserRow | null> {
   const result = await pool.query<UserRow>(
-    `SELECT id, name, email, role, password_hash, is_active
+    `SELECT id, name, email, role, password_hash, is_active, auth_version
      FROM users
      WHERE email = $1`,
     [email.toLowerCase()]
@@ -30,7 +31,10 @@ export function toAuthUser(user: Pick<UserRow, "id" | "name" | "email" | "role">
   };
 }
 
-export async function validateCredentials(email: string, password: string): Promise<AuthUser | null> {
+export async function validateCredentials(
+  email: string,
+  password: string
+): Promise<(AuthUser & { authVersion: number }) | null> {
   const user = await findUserByEmail(email);
 
   if (!user || !user.is_active) {
@@ -42,7 +46,7 @@ export async function validateCredentials(email: string, password: string): Prom
     return null;
   }
 
-  return toAuthUser(user);
+  return { ...toAuthUser(user), authVersion: user.auth_version };
 }
 
 export async function createUser(params: {
@@ -76,6 +80,9 @@ export function validatePasswordStrength(password: string): { valid: boolean; er
 
   if (password.length < 8) {
     errors.push("Senha deve ter no mínimo 8 caracteres");
+  }
+  if (password.length > 128) {
+    errors.push("Senha deve ter no máximo 128 caracteres");
   }
   if (!/[A-Z]/.test(password)) {
     errors.push("Senha deve conter pelo menos uma letra maiúscula");
@@ -129,7 +136,7 @@ export async function changePassword(
   // Atualiza a senha
   const newPasswordHash = await hashPassword(newPassword);
   await pool.query(
-    `UPDATE users SET password_hash = $1, updated_at = NOW() WHERE id = $2`,
+    `UPDATE users SET password_hash = $1, auth_version = auth_version + 1, updated_at = NOW() WHERE id = $2`,
     [newPasswordHash, userId]
   );
 

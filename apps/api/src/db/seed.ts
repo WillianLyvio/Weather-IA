@@ -16,6 +16,13 @@ type SeedPoint = {
   highwayCode: HighwayCode;
 };
 
+type OperationalPoint = {
+  code: string;
+  km: number;
+  municipality: string;
+  highwayCode: HighwayCode;
+};
+
 type AxisPoint = {
   sequenceIndex: number;
   segmentKey: string;
@@ -72,10 +79,10 @@ const csvPathCandidates = [
 const cityReferencePoints: SeedPoint[] = [
   { name: "Itiquira", km: 0, lat: -17.2145, lon: -54.1425, critical: false, pointType: "CIDADE", highwayCode: "BR163" },
   { name: "Rondonopolis", km: 117.1, lat: -16.4703, lon: -54.6356, critical: true, pointType: "CIDADE", highwayCode: "BR163" },
-  { name: "Campo Verde", km: 328, lat: -15.816018, lon: -55.41004, critical: false, pointType: "CIDADE", highwayCode: "BR163" },
-  { name: "Cuiaba", km: 402, lat: -15.6014, lon: -56.0979, critical: true, pointType: "CIDADE", highwayCode: "BR163" },
-  { name: "Rosario Oeste", km: 450.54, lat: -14.8428, lon: -56.4271, critical: false, pointType: "CIDADE", highwayCode: "BR163" },
-  { name: "Nobres", km: 503.7, lat: -14.7198, lon: -56.3273, critical: false, pointType: "CIDADE", highwayCode: "BR163" },
+  { name: "Campo Verde", km: 316.5, lat: -15.816018, lon: -55.41004, critical: false, pointType: "CIDADE", highwayCode: "BR364" },
+  { name: "Cuiaba", km: 503.36, lat: -15.6014, lon: -56.0979, critical: true, pointType: "CIDADE", highwayCode: "BR070" },
+  { name: "Rosario Oeste", km: 531.64, lat: -14.8428, lon: -56.4271, critical: false, pointType: "CIDADE", highwayCode: "BR364" },
+  { name: "Nobres", km: 584.8, lat: -14.7198, lon: -56.3273, critical: false, pointType: "CIDADE", highwayCode: "BR364" },
   { name: "Diamantino", km: 546.9, lat: -14.4017, lon: -56.4459, critical: false, pointType: "CIDADE", highwayCode: "BR163" },
   { name: "Nova Mutum", km: 592.3, lat: -13.8361, lon: -56.0803, critical: true, pointType: "CIDADE", highwayCode: "BR163" },
   { name: "Lucas do Rio Verde", km: 640.7, lat: -13.0588, lon: -55.9042, critical: true, pointType: "CIDADE", highwayCode: "BR163" },
@@ -83,61 +90,40 @@ const cityReferencePoints: SeedPoint[] = [
   { name: "Sinop", km: 834.9, lat: -11.8604, lon: -55.5091, critical: true, pointType: "CIDADE", highwayCode: "BR163" }
 ];
 
-const sauHighwayByCode: Record<string, HighwayCode> = {
-  "01": "BR163",
-  "02": "BR163",
-  "03": "BR163",
-  "04": "BR364",
-  "05": "BR364",
-  "06": "BR364",
-  "07": "BR364",
-  "08": "BR070",
-  "09": "BR364",
-  "10": "BR364",
-  "11": "BR364",
-  "12": "BR163",
-  "13": "BR163",
-  "14": "BR163",
-  "15": "BR163",
-  "16": "BR163",
-  "17": "BR163",
-  "18": "BR163"
-};
-
-const sauByKm = [
-  { code: "01", km: 23.1, municipality: "Itiquira" },
-  { code: "02", km: 73.0, municipality: "Rondonopolis" },
-  { code: "03", km: 117.1, municipality: "Rondonopolis" },
-  { code: "04", km: 162.9, municipality: "Juscimeira" },
-  { code: "05", km: 206.8, municipality: "Jaciara" },
-  { code: "06", km: 257.6, municipality: "Santo Antonio de Leverger" },
-  { code: "07", km: 305.7, municipality: "Santo Antonio de Leverger" },
-  { code: "08", km: 353.5, municipality: "Varzea Grande" },
-  { code: "09", km: 406.8, municipality: "Acorizal" },
-  { code: "10", km: 460.7, municipality: "Rosario Oeste" },
-  { code: "11", km: 502.0, municipality: "Nobres" },
-  { code: "12", km: 546.9, municipality: "Diamantino" },
-  { code: "13", km: 592.3, municipality: "Nova Mutum" },
-  { code: "14", km: 640.7, municipality: "Lucas do Rio Verde" },
-  { code: "15", km: 685.0, municipality: "Lucas do Rio Verde" },
-  { code: "16", km: 743.4, municipality: "Sorriso" },
-  { code: "17", km: 784.7, municipality: "Sorriso" },
-  { code: "18", km: 834.9, municipality: "Sinop" }
+const sauByKm: OperationalPoint[] = [
+  { code: "01", km: 23.1, municipality: "Itiquira", highwayCode: "BR163" },
+  { code: "02", km: 73.0, municipality: "Rondonopolis", highwayCode: "BR163" },
+  { code: "03", km: 117.1, municipality: "SAU03, Rondonopolis", highwayCode: "BR163" },
+  { code: "04", km: 244.0, municipality: "Juscimeira", highwayCode: "BR364" },
+  { code: "05", km: 287.9, municipality: "Jaciara", highwayCode: "BR364" },
+  { code: "06", km: 338.6, municipality: "Santo Antonio de Leverger", highwayCode: "BR364" },
+  { code: "07", km: 386.8, municipality: "Santo Antonio de Leverger", highwayCode: "BR364" },
+  { code: "08", km: 435.7, municipality: "Varzea Grande", highwayCode: "BR364" },
+  { code: "09", km: 489.8, municipality: "Acorizal", highwayCode: "BR364" },
+  { code: "10", km: 531.64, municipality: "Rosario Oeste", highwayCode: "BR364" },
+  { code: "11", km: 584.8, municipality: "Nobres", highwayCode: "BR364" },
+  { code: "12", km: 546.9, municipality: "Diamantino", highwayCode: "BR163" },
+  { code: "13", km: 592.3, municipality: "Nova Mutum", highwayCode: "BR163" },
+  { code: "14", km: 640.7, municipality: "Lucas do Rio Verde", highwayCode: "BR163" },
+  { code: "15", km: 685.0, municipality: "Lucas do Rio Verde", highwayCode: "BR163" },
+  { code: "16", km: 743.4, municipality: "Sorriso", highwayCode: "BR163" },
+  { code: "17", km: 784.7, municipality: "Sorriso", highwayCode: "BR163" },
+  { code: "18", km: 834.9, municipality: "Sinop", highwayCode: "BR163" }
 ];
 
-const tollByKm = [
-  { code: "01", km: 33.6, municipality: "Itiquira" },
-  { code: "02", km: 133.3, municipality: "Rondonopolis" },
-  { code: "03", km: 235.4, municipality: "Campo Verde" },
-  { code: "04", km: 302.0, municipality: "Santo Antonio de Leverger" },
-  { code: "05", km: 398.0, municipality: "Jangada" },
-  { code: "06", km: 498.0, municipality: "Diamantino" },
-  { code: "07", km: 505.8, municipality: "Nova Mutum" },
-  { code: "08", km: 664.4, municipality: "Lucas do Rio Verde" },
-  { code: "09", km: 766.7, municipality: "Sorriso" }
+const tollByKm: OperationalPoint[] = [
+  { code: "01", km: 33.6, municipality: "Itiquira", highwayCode: "BR163" },
+  { code: "02", km: 214.4, municipality: "Rondonopolis", highwayCode: "BR364" },
+  { code: "03", km: 316.5, municipality: "Campo Verde", highwayCode: "BR364" },
+  { code: "04", km: 383.1, municipality: "Santo Antonio de Leverger", highwayCode: "BR364" },
+  { code: "05", km: 479.1, municipality: "Jangada", highwayCode: "BR364" },
+  { code: "06", km: 579.1, municipality: "Diamantino", highwayCode: "BR364" },
+  { code: "07", km: 586.9, municipality: "Nova Mutum", highwayCode: "BR364" },
+  { code: "08", km: 664.4, municipality: "Lucas do Rio Verde", highwayCode: "BR163" },
+  { code: "09", km: 766.7, municipality: "Sorriso", highwayCode: "BR163" }
 ];
 
-const ppvByKm = [{ code: "01", km: 108.5, municipality: "Rondonopolis" }];
+const ppvByKm: OperationalPoint[] = [{ code: "01", km: 108.5, municipality: "Rondonopolis", highwayCode: "BR163" }];
 
 function parseHighwayCode(value: string): HighwayCode | null {
   const normalized = value.toUpperCase().replace(/\s+/g, "");
@@ -258,11 +244,81 @@ function interpolateCoordinatesFallback(km: number): { lat: number; lon: number 
   return { lat: sorted[0].lat, lon: sorted[0].lon };
 }
 
-function buildRoadPoints() {
+function interpolateCoordinatesFromAxisPoints(km: number, axisPoints: AxisPoint[]): { lat: number; lon: number } | null {
+  const sorted = [...axisPoints].sort((a, b) => a.kmMarker - b.kmMarker);
+  if (!sorted.length) {
+    return null;
+  }
+
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  if (km < first.kmMarker || km > last.kmMarker) {
+    return null;
+  }
+
+  for (let index = 0; index < sorted.length - 1; index += 1) {
+    const start = sorted[index];
+    const end = sorted[index + 1];
+
+    if (km === start.kmMarker) {
+      return { lat: start.lat, lon: start.lon };
+    }
+
+    if (end.kmMarker === start.kmMarker) {
+      continue;
+    }
+
+    if (km >= start.kmMarker && km <= end.kmMarker) {
+      const ratio = (km - start.kmMarker) / (end.kmMarker - start.kmMarker);
+      return {
+        lat: Number((start.lat + (end.lat - start.lat) * ratio).toFixed(6)),
+        lon: Number((start.lon + (end.lon - start.lon) * ratio).toFixed(6))
+      };
+    }
+  }
+
+  if (km === last.kmMarker) {
+    return { lat: last.lat, lon: last.lon };
+  }
+
+  return null;
+}
+
+function interpolateCoordinatesFromAxis(
+  km: number,
+  highwayCode: HighwayCode,
+  axisSegments: AxisSegment[]
+): { lat: number; lon: number } | null {
+  const matchingSegments = axisSegments.filter(
+    (segment) =>
+      segment.highwayCode === highwayCode &&
+      km >= Math.min(segment.kmStart, segment.kmEnd) &&
+      km <= Math.max(segment.kmStart, segment.kmEnd)
+  );
+
+  for (const segment of matchingSegments) {
+    const position = interpolateCoordinatesFromAxisPoints(km, segment.points);
+    if (position) {
+      return position;
+    }
+  }
+
+  return null;
+}
+
+function resolveCoordinates(km: number, highwayCode: HighwayCode, axisSegments: AxisSegment[]) {
+  return interpolateCoordinatesFromAxis(km, highwayCode, axisSegments) ?? interpolateCoordinatesFallback(km);
+}
+
+function buildRoadPoints(axisSegments: AxisSegment[]) {
+  const cityPoints = cityReferencePoints.map((point) => ({
+    ...point,
+    ...resolveCoordinates(point.km, point.highwayCode, axisSegments)
+  }));
+
   const operationalPoints: SeedPoint[] = [
     ...sauByKm.map((item) => {
-      const highwayCode = sauHighwayByCode[item.code] ?? "BR163";
-      const position = interpolateCoordinatesFallback(item.km);
+      const position = resolveCoordinates(item.km, item.highwayCode, axisSegments);
       return {
         name: `Base SAU ${item.code} - ${item.municipality}`,
         km: item.km,
@@ -270,11 +326,11 @@ function buildRoadPoints() {
         lon: position.lon,
         critical: false,
         pointType: "SAU" as const,
-        highwayCode
+        highwayCode: item.highwayCode
       };
     }),
     ...tollByKm.map((item) => {
-      const position = interpolateCoordinatesFallback(item.km);
+      const position = resolveCoordinates(item.km, item.highwayCode, axisSegments);
       return {
         name: `Pedagio PP ${item.code} - ${item.municipality}`,
         km: item.km,
@@ -282,11 +338,11 @@ function buildRoadPoints() {
         lon: position.lon,
         critical: false,
         pointType: "PEDAGIO" as const,
-        highwayCode: "BR163" as const
+        highwayCode: item.highwayCode
       };
     }),
     ...ppvByKm.map((item) => {
-      const position = interpolateCoordinatesFallback(item.km);
+      const position = resolveCoordinates(item.km, item.highwayCode, axisSegments);
       return {
         name: `PPV ${item.code} - ${item.municipality}`,
         km: item.km,
@@ -294,12 +350,12 @@ function buildRoadPoints() {
         lon: position.lon,
         critical: false,
         pointType: "PPV" as const,
-        highwayCode: "BR163" as const
+        highwayCode: item.highwayCode
       };
     })
   ];
 
-  return [...cityReferencePoints, ...operationalPoints].sort((a, b) =>
+  return [...cityPoints, ...operationalPoints].sort((a, b) =>
     a.km === b.km ? a.name.localeCompare(b.name) : a.km - b.km
   );
 }
@@ -356,7 +412,7 @@ async function ensureRoadData() {
   const csvPath = findAxisCsvPath();
   const axisPoints = csvPath ? parseAxisPoints(csvPath) : [];
   const axisSegments = groupAxisSegments(axisPoints);
-  const roadPoints = buildRoadPoints();
+  const roadPoints = buildRoadPoints(axisSegments);
 
   await pool.query("BEGIN");
   try {

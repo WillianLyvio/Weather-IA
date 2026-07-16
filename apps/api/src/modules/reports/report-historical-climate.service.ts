@@ -104,6 +104,8 @@ export async function enrichRowsWithHistoricalClimate(
   rows: ObservationHistoryRow[]
 ): Promise<Map<number, HistoricalClimateSnapshot>> {
   const enrichedById = new Map<number, HistoricalClimateSnapshot>();
+  const maxParallelRequests = 4;
+
   if (!rows.length) {
     return enrichedById;
   }
@@ -116,17 +118,17 @@ export async function enrichRowsWithHistoricalClimate(
     grouped.set(key, list);
   }
 
-  for (const [coordinateKey, groupedRows] of grouped.entries()) {
+  async function processCoordinateGroup(coordinateKey: string, groupedRows: ObservationHistoryRow[]) {
     const [latRaw, lonRaw] = coordinateKey.split(":");
     const lat = Number(latRaw);
     const lon = Number(lonRaw);
     if (!Number.isFinite(lat) || !Number.isFinite(lon)) {
-      continue;
+      return;
     }
 
     const observedDates = groupedRows.map((row) => toDateUtc(row.observedAt)).filter((value): value is Date => Boolean(value));
     if (!observedDates.length) {
-      continue;
+      return;
     }
 
     const startDate = new Date(Math.min(...observedDates.map((date) => date.getTime())));
@@ -135,7 +137,7 @@ export async function enrichRowsWithHistoricalClimate(
     const startDateStr = toDayKeyUtc(startDate.toISOString());
     const endDateStr = toDayKeyUtc(endDate.toISOString());
     if (!startDateStr || !endDateStr) {
-      continue;
+      return;
     }
 
     try {
@@ -214,7 +216,6 @@ export async function enrichRowsWithHistoricalClimate(
 
         const hourlySnapshot = hourlyByKey.get(rowHourKey);
         const dailySnapshot = dailyByKey.get(rowDayKey);
-
         if (!hourlySnapshot && !dailySnapshot) {
           continue;
         }
@@ -227,8 +228,13 @@ export async function enrichRowsWithHistoricalClimate(
       }
     } catch {
       // Falha pontual no enriquecimento nao deve bloquear o relatorio.
-      continue;
     }
+  }
+
+  const groupedEntries = [...grouped.entries()];
+  for (let index = 0; index < groupedEntries.length; index += maxParallelRequests) {
+    const batch = groupedEntries.slice(index, index + maxParallelRequests);
+    await Promise.all(batch.map(([coordinateKey, groupedRows]) => processCoordinateGroup(coordinateKey, groupedRows)));
   }
 
   return enrichedById;

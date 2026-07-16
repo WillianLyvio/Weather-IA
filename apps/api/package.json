@@ -9,11 +9,12 @@
     "start": "node dist/apps/api/src/index.js",
     "lint": "tsc -p tsconfig.json --noEmit",
     "db:migrate": "ts-node src/db/migrate.ts",
-    "db:seed": "ts-node src/db/seed.ts"
+    "db:seed": "ts-node src/db/seed.ts",
+    "weather:import:previous-month": "ts-node src/db/import-previous-month-weather.ts"
   },
   "dependencies": {
     "@nro-weather/shared": "*",
-    "axios": "^1.8.4",
+    "axios": "^1.15.2",
     "bcryptjs": "^2.4.3",
     "cookie-parser": "^1.4.6",
     "cors": "^2.8.5",

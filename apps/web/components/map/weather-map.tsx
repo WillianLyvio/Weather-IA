@@ -1,8 +1,8 @@
 ﻿"use client";
 
 import type { WeatherPointResponse } from "@nro-weather/shared";
-import { FileText, Loader2, MapPin, Wind } from "lucide-react";
-import Map, { Marker, NavigationControl } from "react-map-gl/maplibre";
+import { FileText, Loader2, MapPin, Snowflake, Wind } from "lucide-react";
+import Map, { Marker, NavigationControl, type MapLayerMouseEvent } from "react-map-gl/maplibre";
 import { openStreetMapRasterStyle } from "../../lib/map-style";
 
 type PointItem = {
@@ -45,7 +45,7 @@ export function WeatherMap({
         <Map
           initialViewState={initialViewState}
           mapStyle={mapStyle}
-          onClick={(event) => onMapClick(event.lngLat.lat, event.lngLat.lng)}
+          onClick={(event: MapLayerMouseEvent) => onMapClick(event.lngLat.lat, event.lngLat.lng)}
         >
           <div className="absolute left-3 top-3 z-10 rounded-md bg-white/90 px-2 py-1 text-xs font-medium text-nro-blue shadow">
             Mapa aberto (OSM)
@@ -151,6 +151,14 @@ export function WeatherMap({
                   {(weatherData.current.soilTemperature54Cm ?? 0).toFixed(1)} C
                 </p>
               ) : null}
+              {typeof weatherData.current.vapourPressureDeficitKpa === "number" ? (
+                <p>
+                  Seca/incendio: VPD {weatherData.current.vapourPressureDeficitKpa.toFixed(2)} kPa | umidade do solo{" "}
+                  {typeof weatherData.current.soilMoisture0To1Cm === "number"
+                    ? `${(weatherData.current.soilMoisture0To1Cm * 100).toFixed(1)}%`
+                    : "-"}
+                </p>
+              ) : null}
               {weatherData.current.airQuality ? (
                 <p>
                   Qualidade do ar: US AQI {weatherData.current.airQuality.usAqi ?? "-"} | EU AQI {" "}
@@ -168,6 +176,15 @@ export function WeatherMap({
               <p>{weatherData.insight.trafficWindowSuggestion}</p>
             </div>
 
+            {weatherData.hourlyForecast.some((hour) => hour.temperatureC < 18) ? (
+              <div className="rounded-xl border border-sky-300 bg-sky-50 p-3 text-sky-950" role="alert">
+                <p className="flex items-center gap-2 text-xs font-semibold uppercase tracking-wide text-sky-700">
+                  <Snowflake className="h-4 w-4" /> Alerta de frio
+                </p>
+                <p className="mt-1 font-semibold">{weatherData.insight.coldRisk}</p>
+              </div>
+            ) : null}
+
             <div className="rounded-xl bg-white/80 p-3">
               <p className="mb-2 text-xs uppercase text-nro-blue">Proximas horas</p>
               <div className="max-h-44 space-y-2 overflow-y-auto pr-1">
@@ -182,6 +199,11 @@ export function WeatherMap({
                       })}
                     </p>
                     <p>Temp: {hour.temperatureC.toFixed(1)}°C | Chuva: {hour.precipitationMm.toFixed(1)} mm</p>
+                    {hour.temperatureC < 18 ? (
+                      <p className="mt-1 font-semibold text-sky-700">
+                        {hour.temperatureC < 10 ? "Frio intenso" : hour.temperatureC < 15 ? "Alerta de frio" : "Temperatura baixa"}
+                      </p>
+                    ) : null}
                     <p>
                       Chance: {hour.rainProbabilityPct}% | Umidade: {hour.humidity}% | Vento: {" "}
                       {hour.windKmh.toFixed(1)} km/h

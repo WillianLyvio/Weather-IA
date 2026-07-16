@@ -1,7 +1,7 @@
 "use client";
 
-import { DashboardKpi, OperationalRealtimePoint, RainChartItem } from "@nro-weather/shared";
-import { AlertTriangle, Loader2 } from "lucide-react";
+import { DashboardKpi, DroughtFireRiskLocation, OperationalRealtimePoint, RainChartItem } from "@nro-weather/shared";
+import { AlertTriangle, Flame, Loader2 } from "lucide-react";
 import { useEffect, useState } from "react";
 import { KpiCard } from "../../components/dashboard/kpi-card";
 import { RainChart } from "../../components/dashboard/rain-chart";
@@ -26,6 +26,7 @@ type DashboardOverview = {
   rainSeries: RainChartItem[];
   criticalPoints: CriticalPoint[];
   operationalRealtimePoints: OperationalRealtimePoint[];
+  droughtFireRisks: DroughtFireRiskLocation[];
 };
 
 function riskTagClasses(riskLevel: OperationalRealtimePoint["riskLevel"]) {
@@ -128,6 +129,73 @@ export default function DashboardPage() {
                   Mapa de pontos críticos
                 </h3>
                 <CriticalPointsMap points={data.criticalPoints} />
+              </div>
+            </section>
+
+            <section className="glass-card rounded-2xl border border-orange-100 bg-gradient-to-br from-orange-50/80 to-white p-4 shadow-card">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h3 className="flex items-center gap-2 text-sm font-semibold uppercase tracking-wide text-orange-700">
+                    <Flame className="h-4 w-4" />
+                    Locais com risco de seca e incendio
+                  </h3>
+                  <p className="mt-1 text-xs text-slate-600">
+                    Ranking operacional calculado com umidade do solo, chuva acumulada, VPD, temperatura, vento e
+                    radiacao.
+                  </p>
+                </div>
+                <span className="rounded-full border border-orange-200 bg-white px-3 py-1 text-xs font-semibold text-orange-700">
+                  {data.droughtFireRisks.filter((point) => point.metrics.fireRiskLevel === "ALTO" || point.metrics.fireRiskLevel === "CRITICO").length}{" "}
+                  pontos em atencao
+                </span>
+              </div>
+
+              <div className="overflow-auto">
+                <table className="min-w-full text-left text-sm">
+                  <thead className="text-xs uppercase text-orange-700">
+                    <tr>
+                      <th className="py-2">Ponto</th>
+                      <th className="py-2">KM</th>
+                      <th className="py-2">Incendio</th>
+                      <th className="py-2">Seca</th>
+                      <th className="py-2">Sem chuva</th>
+                      <th className="py-2">Chuva 7d</th>
+                      <th className="py-2">Solo</th>
+                      <th className="py-2">VPD</th>
+                      <th className="py-2">Leitura</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {data.droughtFireRisks.map((point) => (
+                      <tr key={point.pointId} className="border-t border-orange-100">
+                        <td className="py-2 font-medium text-nro-navy">{point.pointName}</td>
+                        <td className="py-2">
+                          {formatHighwayLabel(point.highwayCode)} KM {point.kmMarker.toFixed(1)}
+                        </td>
+                        <td className="py-2">
+                          <span
+                            className={`inline-flex rounded-lg border px-2 py-1 text-xs font-semibold ${riskTagClasses(point.metrics.fireRiskLevel)}`}
+                          >
+                            {point.metrics.fireRiskIndex.toFixed(0)} | {point.metrics.fireRiskLevel}
+                          </span>
+                        </td>
+                        <td className="py-2">{point.metrics.droughtIndex.toFixed(0)} | {point.metrics.droughtRiskLevel}</td>
+                        <td className="py-2">{point.metrics.daysWithoutRain} dia(s)</td>
+                        <td className="py-2">{point.metrics.precipitationLast7DaysMm.toFixed(1)} mm</td>
+                        <td className="py-2">
+                          {point.metrics.soilMoisturePct === null ? "-" : `${point.metrics.soilMoisturePct.toFixed(1)}%`}
+                        </td>
+                        <td className="py-2">{point.metrics.vapourPressureDeficitKpa.toFixed(2)} kPa</td>
+                        <td className="py-2">
+                          {new Date(point.metrics.observedAt).toLocaleString("pt-BR", {
+                            dateStyle: "short",
+                            timeStyle: "short"
+                          })}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
               </div>
             </section>
 

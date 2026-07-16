@@ -8,9 +8,12 @@ CREATE TABLE IF NOT EXISTS users (
   password_hash TEXT NOT NULL,
   role VARCHAR(20) NOT NULL CHECK (role IN ('ADMIN', 'SUPERVISOR', 'VISUALIZADOR')),
   is_active BOOLEAN NOT NULL DEFAULT TRUE,
+  auth_version INTEGER NOT NULL DEFAULT 1,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW(),
   updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+ALTER TABLE users ADD COLUMN IF NOT EXISTS auth_version INTEGER NOT NULL DEFAULT 1;
 
 CREATE TABLE IF NOT EXISTS road_segments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -139,14 +142,70 @@ CREATE TABLE IF NOT EXISTS weather_observations (
   temperature_c NUMERIC(5,2) NOT NULL,
   humidity INTEGER NOT NULL,
   precipitation_mm NUMERIC(8,2) NOT NULL,
+  rain_probability_pct NUMERIC(5,2),
+  drought_index NUMERIC(5,2),
+  fire_risk_index NUMERIC(5,2),
   wind_kmh NUMERIC(6,2) NOT NULL,
   visibility_km NUMERIC(6,2) NOT NULL,
   condition TEXT NOT NULL,
   hourly_forecast JSONB NOT NULL DEFAULT '[]'::jsonb,
+  environmental_risk JSONB NOT NULL DEFAULT '{}'::jsonb,
   insight JSONB NOT NULL DEFAULT '{}'::jsonb,
   risk_level VARCHAR(20) NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_name = 'weather_observations' AND column_name = 'rain_probability_pct'
+  ) THEN
+    ALTER TABLE weather_observations
+      ADD COLUMN rain_probability_pct NUMERIC(5,2);
+  END IF;
+END;
+$$ LANGUAGE plpgsql;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_name = 'weather_observations' AND column_name = 'drought_index'
+  ) THEN
+    ALTER TABLE weather_observations
+      ADD COLUMN drought_index NUMERIC(5,2);
+  END IF;
+END;
+$$ LANGUAGE plpgsql;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_name = 'weather_observations' AND column_name = 'fire_risk_index'
+  ) THEN
+    ALTER TABLE weather_observations
+      ADD COLUMN fire_risk_index NUMERIC(5,2);
+  END IF;
+END;
+$$ LANGUAGE plpgsql;
+
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM information_schema.columns
+    WHERE table_name = 'weather_observations' AND column_name = 'environmental_risk'
+  ) THEN
+    ALTER TABLE weather_observations
+      ADD COLUMN environmental_risk JSONB NOT NULL DEFAULT '{}'::jsonb;
+  END IF;
+END;
+$$ LANGUAGE plpgsql;
 
 CREATE TABLE IF NOT EXISTS weather_alerts (
   id BIGSERIAL PRIMARY KEY,
@@ -177,6 +236,12 @@ CREATE INDEX IF NOT EXISTS idx_road_axis_points_segment_seq ON road_axis_points 
 CREATE INDEX IF NOT EXISTS idx_road_axis_points_km_marker ON road_axis_points (km_marker);
 CREATE INDEX IF NOT EXISTS idx_weather_observations_location ON weather_observations USING GIST (location);
 CREATE INDEX IF NOT EXISTS idx_weather_observations_observed_at ON weather_observations (observed_at DESC);
+CREATE INDEX IF NOT EXISTS idx_weather_observations_rain_probability ON weather_observations (rain_probability_pct);
+CREATE INDEX IF NOT EXISTS idx_weather_observations_drought_index ON weather_observations (drought_index);
+CREATE INDEX IF NOT EXISTS idx_weather_observations_fire_risk_index ON weather_observations (fire_risk_index);
+CREATE UNIQUE INDEX IF NOT EXISTS idx_weather_observations_historical_unique
+  ON weather_observations (road_point_id, source, observed_at)
+  WHERE road_point_id IS NOT NULL AND source = 'Open-Meteo Historical Weather API';
 CREATE INDEX IF NOT EXISTS idx_weather_alerts_created_at ON weather_alerts (created_at DESC);
 CREATE INDEX IF NOT EXISTS idx_weather_alerts_risk_level ON weather_alerts (risk_level);
 

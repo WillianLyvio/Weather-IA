@@ -1,13 +1,13 @@
 ﻿"use client";
 
-import { Loader2, FileSpreadsheet, FileText } from "lucide-react";
+import { CalendarDays, Loader2, FileSpreadsheet, FileText } from "lucide-react";
 import { useEffect, useMemo, useState } from "react";
 import { AppShell } from "../../components/layout/app-shell";
 import { ProtectedRoute } from "../../components/layout/protected-route";
 import { apiDownload, apiFetch } from "../../lib/api";
 import { useAuth } from "../../providers/auth-provider";
 
-type Segment = { id: number; name: string };
+type Segment = { id: string; name: string };
 
 type ReportRow = {
   id: number;
@@ -51,6 +51,24 @@ type ReportResponse = {
   };
 };
 
+function toFiniteNumber(value: unknown): number | null {
+  if (typeof value === "number") {
+    return Number.isFinite(value) ? value : null;
+  }
+
+  if (typeof value === "string") {
+    const parsed = Number(value.trim().replace(",", "."));
+    return Number.isFinite(parsed) ? parsed : null;
+  }
+
+  return null;
+}
+
+function formatNumber(value: unknown, digits = 1, suffix = ""): string {
+  const numericValue = toFiniteNumber(value);
+  return numericValue === null ? "-" : `${numericValue.toFixed(digits)}${suffix}`;
+}
+
 export default function RelatoriosPage() {
   const { token } = useAuth();
   const [segments, setSegments] = useState<Segment[]>([]);
@@ -62,6 +80,14 @@ export default function RelatoriosPage() {
   const [downloading, setDownloading] = useState<"pdf" | "excel" | null>(null);
   const [report, setReport] = useState<ReportResponse | null>(null);
   const [error, setError] = useState<string | null>(null);
+
+  function applyPreviousMonthFilter() {
+    const now = new Date();
+    const start = new Date(now.getFullYear(), now.getMonth() - 1, 1);
+    const end = new Date(now.getFullYear(), now.getMonth(), 0);
+    setStartDate(start.toISOString().slice(0, 10));
+    setEndDate(end.toISOString().slice(0, 10));
+  }
 
   useEffect(() => {
     if (!token) {
@@ -131,7 +157,7 @@ export default function RelatoriosPage() {
               Gere relatorios por periodo, evento e trecho com exportacao em PDF e Excel.
             </p>
 
-            <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-5">
+            <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-6">
               <label className="text-sm text-nro-navy">
                 Data inicial
                 <input
@@ -187,6 +213,14 @@ export default function RelatoriosPage() {
               >
                 {loading ? "Consultando..." : "Gerar relatorio"}
               </button>
+              <button
+                type="button"
+                onClick={applyPreviousMonthFilter}
+                className="mt-6 inline-flex items-center justify-center gap-2 rounded-xl border border-nro-blue/20 bg-white px-4 py-2 text-sm font-semibold text-nro-navy"
+              >
+                <CalendarDays className="h-4 w-4" />
+                Mes anterior
+              </button>
             </div>
 
             <div className="mt-4 flex flex-wrap gap-2">
@@ -226,11 +260,11 @@ export default function RelatoriosPage() {
                 </article>
                 <article className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
                   <p className="text-xs uppercase text-nro-blue">Chuva media</p>
-                  <p className="text-2xl font-semibold text-nro-navy">{report.stats.avgRain.toFixed(1)} mm</p>
+                  <p className="text-2xl font-semibold text-nro-navy">{formatNumber(report.stats.avgRain, 1, " mm")}</p>
                 </article>
                 <article className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
                   <p className="text-xs uppercase text-nro-blue">Vento medio</p>
-                  <p className="text-2xl font-semibold text-nro-navy">{report.stats.avgWind.toFixed(1)} km/h</p>
+                  <p className="text-2xl font-semibold text-nro-navy">{formatNumber(report.stats.avgWind, 1, " km/h")}</p>
                 </article>
                 <article className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
                   <p className="text-xs uppercase text-nro-blue">Alto risco</p>
@@ -275,12 +309,12 @@ export default function RelatoriosPage() {
                             </td>
                             <td className="py-2 font-medium text-nro-navy">{row.pointName ?? "-"}</td>
                             <td className="py-2">{row.kmMarker ?? "-"}</td>
-                            <td className="py-2">{(historical?.temperatureC ?? row.temperatureC).toFixed(1)}°C</td>
-                            <td className="py-2">{row.precipitationMm.toFixed(1)} mm</td>
-                            <td className="py-2">{windValue.toFixed(1)} km/h</td>
-                            <td className="py-2">{typeof gustValue === "number" ? `${gustValue.toFixed(1)} km/h` : "-"}</td>
-                            <td className="py-2">{typeof radiation === "number" ? radiation.toFixed(1) : "-"}</td>
-                            <td className="py-2">{typeof soil === "number" ? soil.toFixed(1) : "-"}</td>
+                            <td className="py-2">{formatNumber(historical?.temperatureC ?? row.temperatureC, 1, "°C")}</td>
+                            <td className="py-2">{formatNumber(row.precipitationMm, 1, " mm")}</td>
+                            <td className="py-2">{formatNumber(windValue, 1, " km/h")}</td>
+                            <td className="py-2">{formatNumber(gustValue, 1, " km/h")}</td>
+                            <td className="py-2">{formatNumber(radiation)}</td>
+                            <td className="py-2">{formatNumber(soil)}</td>
                             <td className="py-2">{row.riskLevel}</td>
                             <td className="py-2">{row.insight?.summary ?? "-"}</td>
                           </tr>

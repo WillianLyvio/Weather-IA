@@ -1,21 +1,34 @@
 import { NextFunction, Request, Response } from "express";
 import type { UserRole } from "@nro-weather/shared";
 import { verifyToken } from "../utils/jwt";
+import { pool } from "../db/pool";
 
-export function authRequired(req: Request, res: Response, next: NextFunction) {
+export async function authRequired(req: Request, res: Response, next: NextFunction) {
   const authHeader = req.headers.authorization;
-  if (!authHeader?.startsWith("Bearer ")) {
+  const token = authHeader?.startsWith("Bearer ")
+    ? authHeader.replace("Bearer ", "").trim()
+    : req.cookies?.["nro-weather-session"];
+  if (!token) {
     return res.status(401).json({ message: "Token não informado." });
   }
 
   try {
-    const token = authHeader.replace("Bearer ", "").trim();
     const payload = verifyToken(token);
+    const result = await pool.query<{
+      id: string; role: UserRole; email: string; name: string; is_active: boolean; auth_version: number;
+    }>(
+      `SELECT id, role, email, name, is_active, auth_version FROM users WHERE id = $1`,
+      [payload.sub]
+    );
+    const user = result.rows[0];
+    if (!user?.is_active || user.auth_version !== payload.version) {
+      return res.status(401).json({ message: "Sessão revogada ou usuário inativo." });
+    }
     req.user = {
-      id: payload.sub,
-      role: payload.role as UserRole,
-      email: payload.email,
-      name: payload.name
+      id: user.id,
+      role: user.role,
+      email: user.email,
+      name: user.name
     };
     return next();
   } catch {

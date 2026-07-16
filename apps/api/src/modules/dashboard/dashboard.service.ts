@@ -1,6 +1,7 @@
 import {
   CriticalPoint,
   DashboardKpi,
+  DroughtFireRiskLocation,
   HighwayCode,
   OperationalRealtimePoint,
   RainChartItem,
@@ -8,6 +9,7 @@ import {
 } from "@nro-weather/shared";
 import { pool } from "../../db/pool";
 import { estimateRainProbabilityPct, normalizeRainProbabilityPct } from "../weather/rain-probability";
+import { getDroughtFireRiskLocations } from "../weather/drought-fire-risk.service";
 import { createWeatherSnapshotForRoadPoint } from "../weather/weather.service";
 
 type OperationalPointMeta = {
@@ -226,23 +228,25 @@ export async function getDashboardOverview(startDate?: string, endDate?: string)
   rainSeries: RainChartItem[];
   criticalPoints: CriticalPoint[];
   operationalRealtimePoints: OperationalRealtimePoint[];
+  droughtFireRisks: DroughtFireRiskLocation[];
 }> {
   const values: unknown[] = [];
   const whereParts: string[] = [];
 
   if (startDate) {
     values.push(startDate);
-    whereParts.push(`w.observed_at >= $${values.length}`);
+    whereParts.push(`w.observed_at >= $${values.length}::date`);
   }
 
   if (endDate) {
     values.push(endDate);
-    whereParts.push(`w.observed_at <= $${values.length}`);
+    whereParts.push(`w.observed_at < ($${values.length}::date + INTERVAL '1 day')`);
   }
 
   const whereClause = whereParts.length ? `WHERE ${whereParts.join(" AND ")}` : "";
 
-  const [kpiResult, rainResult, criticalPointsResult, operationalRealtimePoints] = await Promise.all([
+  const [kpiResult, rainResult, criticalPointsResult, operationalRealtimePoints, droughtFireRiskResponse] =
+    await Promise.all([
     pool.query<{
       totalAlerts: string;
       criticalAlerts: string;
@@ -303,7 +307,8 @@ export async function getDashboardOverview(startDate?: string, endDate?: string)
       LIMIT 20`,
       values
     ),
-    getOperationalRealtimePoints()
+    getOperationalRealtimePoints(),
+    getDroughtFireRiskLocations(30, 10)
   ]);
 
   const kpiRow = kpiResult.rows[0];
@@ -317,6 +322,7 @@ export async function getDashboardOverview(startDate?: string, endDate?: string)
     },
     rainSeries: rainResult.rows,
     criticalPoints: criticalPointsResult.rows,
-    operationalRealtimePoints
+    operationalRealtimePoints,
+    droughtFireRisks: droughtFireRiskResponse.locations
   };
 }

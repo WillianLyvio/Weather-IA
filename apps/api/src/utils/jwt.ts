@@ -7,21 +7,30 @@ interface JwtPayload {
   role: string;
   email: string;
   name: string;
+  version: number;
 }
 
-export function signToken(user: AuthUser): string {
+export function signToken(user: AuthUser, authVersion: number): string {
   const payload: JwtPayload = {
     sub: user.id,
     role: user.role,
     email: user.email,
-    name: user.name
+    name: user.name,
+    version: authVersion
   };
 
   return jwt.sign(payload, env.JWT_SECRET, {
-    expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions["expiresIn"]
+    expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions["expiresIn"],
+    algorithm: "HS256",
+    issuer: "nro-weather-api",
+    audience: "nro-weather-web"
   });
 }
 
 export function verifyToken(token: string): JwtPayload {
-  return jwt.verify(token, env.JWT_SECRET) as JwtPayload;
+  return jwt.verify(token, env.JWT_SECRET, {
+    algorithms: ["HS256"],
+    issuer: "nro-weather-api",
+    audience: "nro-weather-web"
+  }) as JwtPayload;
 }

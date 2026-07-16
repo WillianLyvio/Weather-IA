@@ -9,6 +9,7 @@ import {
   mergeHourlySupplements,
   toForecastHourKey
 } from "./openmeteo-enrichment.service";
+import { calculateDroughtFireRisk } from "./drought-fire-risk-calculator";
 import type { ProviderWeatherData } from "./weather.types";
 
 export interface ObservationHistoryRow {
@@ -83,10 +84,22 @@ function normalizeForecastRows(
     const directRadiationWm2 = coerceOptionalNumber(item.directRadiationWm2);
     const diffuseRadiationWm2 = coerceOptionalNumber(item.diffuseRadiationWm2);
     const directNormalIrradianceWm2 = coerceOptionalNumber(item.directNormalIrradianceWm2);
+    const vapourPressureDeficitKpa = coerceOptionalNumber(item.vapourPressureDeficitKpa);
+    const evapotranspirationMm = coerceOptionalNumber(item.evapotranspirationMm);
+    const et0FaoEvapotranspirationMm = coerceOptionalNumber(item.et0FaoEvapotranspirationMm);
     const soilTemperature0Cm = coerceOptionalNumber(item.soilTemperature0Cm);
     const soilTemperature6Cm = coerceOptionalNumber(item.soilTemperature6Cm);
     const soilTemperature18Cm = coerceOptionalNumber(item.soilTemperature18Cm);
     const soilTemperature54Cm = coerceOptionalNumber(item.soilTemperature54Cm);
+    const soilMoisture0To1Cm = coerceOptionalNumber(item.soilMoisture0To1Cm);
+    const soilMoisture1To3Cm = coerceOptionalNumber(item.soilMoisture1To3Cm);
+    const soilMoisture3To9Cm = coerceOptionalNumber(item.soilMoisture3To9Cm);
+    const soilMoisture9To27Cm = coerceOptionalNumber(item.soilMoisture9To27Cm);
+    const soilMoisture27To81Cm = coerceOptionalNumber(item.soilMoisture27To81Cm);
+    const soilMoisture0To7Cm = coerceOptionalNumber(item.soilMoisture0To7Cm);
+    const soilMoisture7To28Cm = coerceOptionalNumber(item.soilMoisture7To28Cm);
+    const soilMoisture28To100Cm = coerceOptionalNumber(item.soilMoisture28To100Cm);
+    const soilMoisture100To255Cm = coerceOptionalNumber(item.soilMoisture100To255Cm);
 
     let airQuality: WeatherForecastHour["airQuality"] | undefined;
     if (item.airQuality && typeof item.airQuality === "object") {
@@ -123,10 +136,22 @@ function normalizeForecastRows(
       directRadiationWm2,
       diffuseRadiationWm2,
       directNormalIrradianceWm2,
+      vapourPressureDeficitKpa,
+      evapotranspirationMm,
+      et0FaoEvapotranspirationMm,
       soilTemperature0Cm,
       soilTemperature6Cm,
       soilTemperature18Cm,
       soilTemperature54Cm,
+      soilMoisture0To1Cm,
+      soilMoisture1To3Cm,
+      soilMoisture3To9Cm,
+      soilMoisture9To27Cm,
+      soilMoisture27To81Cm,
+      soilMoisture0To7Cm,
+      soilMoisture7To28Cm,
+      soilMoisture28To100Cm,
+      soilMoisture100To255Cm,
       airQuality
     });
   }
@@ -191,6 +216,18 @@ async function enrichWithOpenMeteoSupplements(
           hour.directNormalIrradianceWm2,
           weatherSupplementSnapshot?.directNormalIrradianceWm2
         ),
+        vapourPressureDeficitKpa: mergeNumberPreferringExisting(
+          hour.vapourPressureDeficitKpa,
+          weatherSupplementSnapshot?.vapourPressureDeficitKpa
+        ),
+        evapotranspirationMm: mergeNumberPreferringExisting(
+          hour.evapotranspirationMm,
+          weatherSupplementSnapshot?.evapotranspirationMm
+        ),
+        et0FaoEvapotranspirationMm: mergeNumberPreferringExisting(
+          hour.et0FaoEvapotranspirationMm,
+          weatherSupplementSnapshot?.et0FaoEvapotranspirationMm
+        ),
         soilTemperature0Cm: mergeNumberPreferringExisting(
           hour.soilTemperature0Cm,
           weatherSupplementSnapshot?.soilTemperature0Cm
@@ -206,6 +243,26 @@ async function enrichWithOpenMeteoSupplements(
         soilTemperature54Cm: mergeNumberPreferringExisting(
           hour.soilTemperature54Cm,
           weatherSupplementSnapshot?.soilTemperature54Cm
+        ),
+        soilMoisture0To1Cm: mergeNumberPreferringExisting(
+          hour.soilMoisture0To1Cm,
+          weatherSupplementSnapshot?.soilMoisture0To1Cm
+        ),
+        soilMoisture1To3Cm: mergeNumberPreferringExisting(
+          hour.soilMoisture1To3Cm,
+          weatherSupplementSnapshot?.soilMoisture1To3Cm
+        ),
+        soilMoisture3To9Cm: mergeNumberPreferringExisting(
+          hour.soilMoisture3To9Cm,
+          weatherSupplementSnapshot?.soilMoisture3To9Cm
+        ),
+        soilMoisture9To27Cm: mergeNumberPreferringExisting(
+          hour.soilMoisture9To27Cm,
+          weatherSupplementSnapshot?.soilMoisture9To27Cm
+        ),
+        soilMoisture27To81Cm: mergeNumberPreferringExisting(
+          hour.soilMoisture27To81Cm,
+          weatherSupplementSnapshot?.soilMoisture27To81Cm
         ),
         airQuality: hour.airQuality ?? supplement.airQuality
       };
@@ -232,6 +289,18 @@ async function enrichWithOpenMeteoSupplements(
           weather.current.directNormalIrradianceWm2,
           currentHourlySupplement?.directNormalIrradianceWm2
         ),
+        vapourPressureDeficitKpa: mergeNumberPreferringExisting(
+          weather.current.vapourPressureDeficitKpa,
+          currentHourlySupplement?.vapourPressureDeficitKpa
+        ),
+        evapotranspirationMm: mergeNumberPreferringExisting(
+          weather.current.evapotranspirationMm,
+          currentHourlySupplement?.evapotranspirationMm
+        ),
+        et0FaoEvapotranspirationMm: mergeNumberPreferringExisting(
+          weather.current.et0FaoEvapotranspirationMm,
+          currentHourlySupplement?.et0FaoEvapotranspirationMm
+        ),
         soilTemperature0Cm: mergeNumberPreferringExisting(
           weather.current.soilTemperature0Cm,
           currentHourlySupplement?.soilTemperature0Cm
@@ -247,6 +316,26 @@ async function enrichWithOpenMeteoSupplements(
         soilTemperature54Cm: mergeNumberPreferringExisting(
           weather.current.soilTemperature54Cm,
           currentHourlySupplement?.soilTemperature54Cm
+        ),
+        soilMoisture0To1Cm: mergeNumberPreferringExisting(
+          weather.current.soilMoisture0To1Cm,
+          currentHourlySupplement?.soilMoisture0To1Cm
+        ),
+        soilMoisture1To3Cm: mergeNumberPreferringExisting(
+          weather.current.soilMoisture1To3Cm,
+          currentHourlySupplement?.soilMoisture1To3Cm
+        ),
+        soilMoisture3To9Cm: mergeNumberPreferringExisting(
+          weather.current.soilMoisture3To9Cm,
+          currentHourlySupplement?.soilMoisture3To9Cm
+        ),
+        soilMoisture9To27Cm: mergeNumberPreferringExisting(
+          weather.current.soilMoisture9To27Cm,
+          currentHourlySupplement?.soilMoisture9To27Cm
+        ),
+        soilMoisture27To81Cm: mergeNumberPreferringExisting(
+          weather.current.soilMoisture27To81Cm,
+          currentHourlySupplement?.soilMoisture27To81Cm
         ),
         airQuality: weather.current.airQuality ?? currentAirQuality
       },
@@ -307,6 +396,7 @@ export async function getCachedWeatherByLocation(lat: number, lon: number): Prom
     temperatureC: number;
     humidity: number;
     precipitationMm: number;
+    rainProbabilityPct: number | null;
     windKmh: number;
     visibilityKm: number;
     condition: string;
@@ -319,6 +409,7 @@ export async function getCachedWeatherByLocation(lat: number, lon: number): Prom
       temperature_c AS "temperatureC",
       humidity,
       precipitation_mm AS "precipitationMm",
+      rain_probability_pct AS "rainProbabilityPct",
       wind_kmh AS "windKmh",
       visibility_km AS "visibilityKm",
       condition,
@@ -352,8 +443,11 @@ export async function getCachedWeatherByLocation(lat: number, lon: number): Prom
     currentHumidity,
     row.condition
   );
+  const storedRainProbability = coerceOptionalNumber(row.rainProbabilityPct);
   const currentRainProbabilityPct =
-    normalizedHourlyForecast[0]?.rainProbabilityPct ?? normalizeRainProbabilityPct(fallbackCurrentRainProbabilityPct);
+    (typeof storedRainProbability === "number" ? normalizeRainProbabilityPct(storedRainProbability) : null) ??
+    normalizedHourlyForecast[0]?.rainProbabilityPct ??
+    normalizeRainProbabilityPct(fallbackCurrentRainProbabilityPct);
   const currentFromForecast = normalizedHourlyForecast[0];
 
   return {
@@ -372,10 +466,22 @@ export async function getCachedWeatherByLocation(lat: number, lon: number): Prom
       directRadiationWm2: currentFromForecast?.directRadiationWm2,
       diffuseRadiationWm2: currentFromForecast?.diffuseRadiationWm2,
       directNormalIrradianceWm2: currentFromForecast?.directNormalIrradianceWm2,
+      vapourPressureDeficitKpa: currentFromForecast?.vapourPressureDeficitKpa,
+      evapotranspirationMm: currentFromForecast?.evapotranspirationMm,
+      et0FaoEvapotranspirationMm: currentFromForecast?.et0FaoEvapotranspirationMm,
       soilTemperature0Cm: currentFromForecast?.soilTemperature0Cm,
       soilTemperature6Cm: currentFromForecast?.soilTemperature6Cm,
       soilTemperature18Cm: currentFromForecast?.soilTemperature18Cm,
       soilTemperature54Cm: currentFromForecast?.soilTemperature54Cm,
+      soilMoisture0To1Cm: currentFromForecast?.soilMoisture0To1Cm,
+      soilMoisture1To3Cm: currentFromForecast?.soilMoisture1To3Cm,
+      soilMoisture3To9Cm: currentFromForecast?.soilMoisture3To9Cm,
+      soilMoisture9To27Cm: currentFromForecast?.soilMoisture9To27Cm,
+      soilMoisture27To81Cm: currentFromForecast?.soilMoisture27To81Cm,
+      soilMoisture0To7Cm: currentFromForecast?.soilMoisture0To7Cm,
+      soilMoisture7To28Cm: currentFromForecast?.soilMoisture7To28Cm,
+      soilMoisture28To100Cm: currentFromForecast?.soilMoisture28To100Cm,
+      soilMoisture100To255Cm: currentFromForecast?.soilMoisture100To255Cm,
       airQuality: currentFromForecast?.airQuality,
       condition: row.condition,
       observedAt: row.observedAt
@@ -430,10 +536,22 @@ async function createWeatherSnapshotInternal(
           directRadiationWm2: weather.current.directRadiationWm2,
           diffuseRadiationWm2: weather.current.diffuseRadiationWm2,
           directNormalIrradianceWm2: weather.current.directNormalIrradianceWm2,
+          vapourPressureDeficitKpa: weather.current.vapourPressureDeficitKpa,
+          evapotranspirationMm: weather.current.evapotranspirationMm,
+          et0FaoEvapotranspirationMm: weather.current.et0FaoEvapotranspirationMm,
           soilTemperature0Cm: weather.current.soilTemperature0Cm,
           soilTemperature6Cm: weather.current.soilTemperature6Cm,
           soilTemperature18Cm: weather.current.soilTemperature18Cm,
           soilTemperature54Cm: weather.current.soilTemperature54Cm,
+          soilMoisture0To1Cm: weather.current.soilMoisture0To1Cm,
+          soilMoisture1To3Cm: weather.current.soilMoisture1To3Cm,
+          soilMoisture3To9Cm: weather.current.soilMoisture3To9Cm,
+          soilMoisture9To27Cm: weather.current.soilMoisture9To27Cm,
+          soilMoisture27To81Cm: weather.current.soilMoisture27To81Cm,
+          soilMoisture0To7Cm: weather.current.soilMoisture0To7Cm,
+          soilMoisture7To28Cm: weather.current.soilMoisture7To28Cm,
+          soilMoisture28To100Cm: weather.current.soilMoisture28To100Cm,
+          soilMoisture100To255Cm: weather.current.soilMoisture100To255Cm,
           airQuality: weather.current.airQuality
         }
       ]
@@ -443,6 +561,11 @@ async function createWeatherSnapshotInternal(
   weather = await enrichWithOpenMeteoSupplements(lat, lon, weather);
 
   const { insight, alerts } = await buildRoadInsight(weather.current, weather.forecast);
+  const environmentalRisk = calculateDroughtFireRisk({
+    ...weather.current,
+    precipitationLast7DaysMm: weather.current.precipitationMm,
+    daysWithoutRain: weather.current.precipitationMm >= 0.5 ? 0 : 1
+  });
   const nearestPoint = forcedRoadPointId
     ? await getRoadPointById(forcedRoadPointId)
     : await findNearestRoadPoint(lat, lon);
@@ -456,10 +579,14 @@ async function createWeatherSnapshotInternal(
       temperature_c,
       humidity,
       precipitation_mm,
+      rain_probability_pct,
+      drought_index,
+      fire_risk_index,
       wind_kmh,
       visibility_km,
       condition,
       hourly_forecast,
+      environmental_risk,
       insight,
       risk_level
     ) VALUES (
@@ -473,9 +600,13 @@ async function createWeatherSnapshotInternal(
       $9,
       $10,
       $11,
-      $12::jsonb,
-      $13::jsonb,
-      $14
+      $12,
+      $13,
+      $14,
+      $15::jsonb,
+      $16::jsonb,
+      $17::jsonb,
+      $18
     )
     RETURNING id`,
     [
@@ -487,10 +618,14 @@ async function createWeatherSnapshotInternal(
       weather.current.temperatureC,
       weather.current.humidity,
       weather.current.precipitationMm,
+      weather.current.rainProbabilityPct,
+      environmentalRisk.droughtIndex,
+      environmentalRisk.fireRiskIndex,
       weather.current.windKmh,
       weather.current.visibilityKm,
       weather.current.condition,
       JSON.stringify(weather.forecast),
+      JSON.stringify(environmentalRisk),
       JSON.stringify(insight),
       insight.riskLevel
     ]
@@ -554,12 +689,12 @@ export async function getObservationHistory(params: {
 
   if (params.startDate) {
     values.push(params.startDate);
-    conditions.push(`w.observed_at >= $${values.length}`);
+    conditions.push(`w.observed_at >= $${values.length}::date`);
   }
 
   if (params.endDate) {
     values.push(params.endDate);
-    conditions.push(`w.observed_at <= $${values.length}`);
+    conditions.push(`w.observed_at < ($${values.length}::date + INTERVAL '1 day')`);
   }
 
   if (params.segmentId) {
@@ -583,16 +718,16 @@ export async function getObservationHistory(params: {
     `SELECT
       w.id,
       w.observed_at AS "observedAt",
-      w.temperature_c AS "temperatureC",
+      w.temperature_c::double precision AS "temperatureC",
       w.humidity,
-      w.precipitation_mm AS "precipitationMm",
-      w.wind_kmh AS "windKmh",
-      w.visibility_km AS "visibilityKm",
+      w.precipitation_mm::double precision AS "precipitationMm",
+      w.wind_kmh::double precision AS "windKmh",
+      w.visibility_km::double precision AS "visibilityKm",
       w.condition,
       w.risk_level AS "riskLevel",
       w.insight,
       rp.name AS "pointName",
-      rp.km_marker AS "kmMarker",
+      rp.km_marker::double precision AS "kmMarker",
       ST_Y(w.location) AS lat,
       ST_X(w.location) AS lon
     FROM weather_observations w

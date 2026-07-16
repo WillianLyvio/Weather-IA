@@ -368,6 +368,7 @@ export async function generateWeatherPointPdf(input: WeatherPointPdfInput): Prom
   const summaryHeight = doc.heightOfString(input.weather.insight.summary, { width: insightWidth });
   const details = [
     `Chuva intensa: ${input.weather.insight.rainRisk}`,
+    `Frio: ${input.weather.insight.coldRisk}`,
     `Alagamento: ${input.weather.insight.floodRisk}`,
     `Pista: ${input.weather.insight.trackCondition}`,
     `Visibilidade: ${input.weather.insight.visibilityRisk}`,

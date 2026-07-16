@@ -21,9 +21,16 @@
     "autostart:remove": "powershell -ExecutionPolicy Bypass -File scripts/windows/remove-autostart.ps1",
     "lint": "npm-run-all lint:api lint:web",
     "lint:api": "npm --workspace @nro-weather/api run lint",
-    "lint:web": "npm --workspace @nro-weather/web run lint"
+    "lint:web": "npm --workspace @nro-weather/web run lint",
+    "weather:import:previous-month": "npm --workspace @nro-weather/api run weather:import:previous-month"
   },
   "devDependencies": {
     "npm-run-all": "^4.1.5"
+  },
+  "overrides": {
+    "uuid": "11.1.1",
+    "next": {
+      "postcss": "8.5.14"
+    }
   }
 }

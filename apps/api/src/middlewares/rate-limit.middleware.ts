@@ -10,8 +10,7 @@ export const authLimiter = rateLimit({
   message: {
     message: "Muitas tentativas de login. Tente novamente em 15 minutos."
   },
-  standardHeaders: true, // Retorna informação em `RateLimit-*` headers
-  skip: (req) => process.env.NODE_ENV === "development"
+  standardHeaders: true
 });
 
 /**
@@ -24,6 +23,5 @@ export const apiLimiter = rateLimit({
   message: {
     message: "Muitas requisições. Tente novamente mais tarde."
   },
-  standardHeaders: true,
-  skip: (req) => process.env.NODE_ENV === "development"
+  standardHeaders: true
 });

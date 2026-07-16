@@ -2,12 +2,13 @@
 
 import { UserRole } from "@nro-weather/shared";
 import clsx from "clsx";
-import { BarChart3, CalendarRange, LogOut, MapPinned, Route, Server, Shield, Users, Lock } from "lucide-react";
+import { BarChart3, CalendarRange, Flame, LogOut, MapPinned, Route, Server, Shield, Users, Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { ComponentType, PropsWithChildren, useState } from "react";
 import { useAuth } from "../../providers/auth-provider";
 import { BrandIdentity } from "../ui/brand-identity";
+import { RainProbabilityAlertPopup } from "../weather/rain-probability-alert-popup";
 
 type NavItem = {
   label: string;
@@ -24,10 +25,16 @@ const navItems: NavItem[] = [
     icon: BarChart3
   },
   {
-    label: "Mapa",
+    label: "Mapa Climatico",
     href: "/mapa",
     roles: ["ADMIN", "SUPERVISOR", "VISUALIZADOR"],
     icon: MapPinned
+  },
+  {
+    label: "Mapa Risco Queimadas",
+    href: "/mapa-risco-queimadas",
+    roles: ["ADMIN", "SUPERVISOR", "VISUALIZADOR"],
+    icon: Flame
   },
   {
     label: "Previsao Futura",
@@ -64,7 +71,7 @@ const navItems: NavItem[] = [
 export function AppShell({ children }: PropsWithChildren) {
   const router = useRouter();
   const pathname = usePathname();
-  const { user, logout } = useAuth();
+  const { user, token, logout } = useAuth();
   const currentYear = new Date().getFullYear();
   const [isUserMenuOpen, setIsUserMenuOpen] = useState(false);
 
@@ -79,6 +86,9 @@ export function AppShell({ children }: PropsWithChildren) {
               <button
                 type="button"
                 onClick={() => setIsUserMenuOpen(!isUserMenuOpen)}
+                aria-haspopup="menu"
+                aria-expanded={isUserMenuOpen}
+                aria-label="Abrir menu do usuario"
                 className="flex items-center gap-3 rounded-lg px-3 py-2 hover:bg-gray-100 transition"
               >
                 <div className="text-right">
@@ -123,7 +133,7 @@ export function AppShell({ children }: PropsWithChildren) {
               .filter((item) => (user ? item.roles.includes(user.role) : false))
               .map((item) => {
                 const Icon = item.icon;
-                const active = pathname.startsWith(item.href);
+                const active = item.href === "/mapa" ? pathname === item.href : pathname.startsWith(item.href);
 
                 return (
                   <Link
@@ -152,6 +162,8 @@ export function AppShell({ children }: PropsWithChildren) {
           Copyright {currentYear} Equipe de Eficiencia Operacional NRO, by Willian Gregorio.
         </p>
       </footer>
+
+      <RainProbabilityAlertPopup token={token} />
     </div>
   );
 }

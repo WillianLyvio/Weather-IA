@@ -3,10 +3,11 @@ import express from "express";
 import helmet from "helmet";
 import cookieParser from "cookie-parser";
 import morgan from "morgan";
+import axios from "axios";
 import { env } from "./config/env";
 import { helmetConfig } from "./config/helmet";
 import { errorHandler, notFoundHandler } from "./middlewares/error.middleware";
-import { authLimiter, apiLimiter } from "./middlewares/rate-limit.middleware";
+import { apiLimiter } from "./middlewares/rate-limit.middleware";
 import { csrfTokenGenerator, csrfTokenValidator, secureCookieConfig } from "./middlewares/csrf.middleware";
 import { authRouter } from "./modules/auth/auth.routes";
 import { usersRouter } from "./modules/users/users.routes";
@@ -18,6 +19,7 @@ import { forecastRouter } from "./modules/forecast/forecast.routes";
 import { systemRouter } from "./modules/system/system.routes";
 
 export const app = express();
+axios.defaults.timeout = 10_000;
 
 // Segurança: Helmet com configuração robusta
 app.use(helmet(helmetConfig));
@@ -32,7 +34,7 @@ app.use(
 );
 
 // Logging
-app.use(morgan("dev"));
+app.use(morgan(env.NODE_ENV === "production" ? "combined" : "dev"));
 
 // Parsing
 app.use(express.json({ limit: "2mb" }));
@@ -54,7 +56,7 @@ app.get("/health", (_req, res) => {
   });
 });
 
-app.use("/api/auth", authLimiter, authRouter);
+app.use("/api/auth", authRouter);
 app.use("/api/users", usersRouter);
 app.use("/api/weather", weatherRouter);
 app.use("/api/dashboard", dashboardRouter);

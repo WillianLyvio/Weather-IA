@@ -9,10 +9,18 @@ type OpenMeteoWeatherSupplementResponse = {
     direct_radiation?: number;
     diffuse_radiation?: number;
     direct_normal_irradiance?: number;
+    vapour_pressure_deficit?: number;
+    evapotranspiration?: number;
+    et0_fao_evapotranspiration?: number;
     soil_temperature_0cm?: number;
     soil_temperature_6cm?: number;
     soil_temperature_18cm?: number;
     soil_temperature_54cm?: number;
+    soil_moisture_0_to_1cm?: number;
+    soil_moisture_1_to_3cm?: number;
+    soil_moisture_3_to_9cm?: number;
+    soil_moisture_9_to_27cm?: number;
+    soil_moisture_27_to_81cm?: number;
   };
   hourly?: {
     time?: string[];
@@ -21,10 +29,18 @@ type OpenMeteoWeatherSupplementResponse = {
     direct_radiation?: Array<number | null>;
     diffuse_radiation?: Array<number | null>;
     direct_normal_irradiance?: Array<number | null>;
+    vapour_pressure_deficit?: Array<number | null>;
+    evapotranspiration?: Array<number | null>;
+    et0_fao_evapotranspiration?: Array<number | null>;
     soil_temperature_0cm?: Array<number | null>;
     soil_temperature_6cm?: Array<number | null>;
     soil_temperature_18cm?: Array<number | null>;
     soil_temperature_54cm?: Array<number | null>;
+    soil_moisture_0_to_1cm?: Array<number | null>;
+    soil_moisture_1_to_3cm?: Array<number | null>;
+    soil_moisture_3_to_9cm?: Array<number | null>;
+    soil_moisture_9_to_27cm?: Array<number | null>;
+    soil_moisture_27_to_81cm?: Array<number | null>;
   };
 };
 
@@ -49,10 +65,18 @@ export type WeatherSupplementSnapshot = {
   directRadiationWm2?: number;
   diffuseRadiationWm2?: number;
   directNormalIrradianceWm2?: number;
+  vapourPressureDeficitKpa?: number;
+  evapotranspirationMm?: number;
+  et0FaoEvapotranspirationMm?: number;
   soilTemperature0Cm?: number;
   soilTemperature6Cm?: number;
   soilTemperature18Cm?: number;
   soilTemperature54Cm?: number;
+  soilMoisture0To1Cm?: number;
+  soilMoisture1To3Cm?: number;
+  soilMoisture3To9Cm?: number;
+  soilMoisture9To27Cm?: number;
+  soilMoisture27To81Cm?: number;
 };
 
 export type HourlyWeatherSupplement = {
@@ -90,10 +114,18 @@ function buildWeatherSnapshotFromHourly(
     directRadiationWm2: coerceOptionalNumber(hourly.direct_radiation?.[index]),
     diffuseRadiationWm2: coerceOptionalNumber(hourly.diffuse_radiation?.[index]),
     directNormalIrradianceWm2: coerceOptionalNumber(hourly.direct_normal_irradiance?.[index]),
+    vapourPressureDeficitKpa: coerceOptionalNumber(hourly.vapour_pressure_deficit?.[index]),
+    evapotranspirationMm: coerceOptionalNumber(hourly.evapotranspiration?.[index]),
+    et0FaoEvapotranspirationMm: coerceOptionalNumber(hourly.et0_fao_evapotranspiration?.[index]),
     soilTemperature0Cm: coerceOptionalNumber(hourly.soil_temperature_0cm?.[index]),
     soilTemperature6Cm: coerceOptionalNumber(hourly.soil_temperature_6cm?.[index]),
     soilTemperature18Cm: coerceOptionalNumber(hourly.soil_temperature_18cm?.[index]),
-    soilTemperature54Cm: coerceOptionalNumber(hourly.soil_temperature_54cm?.[index])
+    soilTemperature54Cm: coerceOptionalNumber(hourly.soil_temperature_54cm?.[index]),
+    soilMoisture0To1Cm: coerceOptionalNumber(hourly.soil_moisture_0_to_1cm?.[index]),
+    soilMoisture1To3Cm: coerceOptionalNumber(hourly.soil_moisture_1_to_3cm?.[index]),
+    soilMoisture3To9Cm: coerceOptionalNumber(hourly.soil_moisture_3_to_9cm?.[index]),
+    soilMoisture9To27Cm: coerceOptionalNumber(hourly.soil_moisture_9_to_27cm?.[index]),
+    soilMoisture27To81Cm: coerceOptionalNumber(hourly.soil_moisture_27_to_81cm?.[index])
   };
 }
 
@@ -106,10 +138,18 @@ function buildWeatherSnapshotFromCurrent(
     directRadiationWm2: coerceOptionalNumber(current.direct_radiation),
     diffuseRadiationWm2: coerceOptionalNumber(current.diffuse_radiation),
     directNormalIrradianceWm2: coerceOptionalNumber(current.direct_normal_irradiance),
+    vapourPressureDeficitKpa: coerceOptionalNumber(current.vapour_pressure_deficit),
+    evapotranspirationMm: coerceOptionalNumber(current.evapotranspiration),
+    et0FaoEvapotranspirationMm: coerceOptionalNumber(current.et0_fao_evapotranspiration),
     soilTemperature0Cm: coerceOptionalNumber(current.soil_temperature_0cm),
     soilTemperature6Cm: coerceOptionalNumber(current.soil_temperature_6cm),
     soilTemperature18Cm: coerceOptionalNumber(current.soil_temperature_18cm),
-    soilTemperature54Cm: coerceOptionalNumber(current.soil_temperature_54cm)
+    soilTemperature54Cm: coerceOptionalNumber(current.soil_temperature_54cm),
+    soilMoisture0To1Cm: coerceOptionalNumber(current.soil_moisture_0_to_1cm),
+    soilMoisture1To3Cm: coerceOptionalNumber(current.soil_moisture_1_to_3cm),
+    soilMoisture3To9Cm: coerceOptionalNumber(current.soil_moisture_3_to_9cm),
+    soilMoisture9To27Cm: coerceOptionalNumber(current.soil_moisture_9_to_27cm),
+    soilMoisture27To81Cm: coerceOptionalNumber(current.soil_moisture_27_to_81cm)
   };
 }
 
@@ -142,9 +182,9 @@ export async function fetchOpenMeteoWeatherSupplement(
       timezone: "GMT",
       forecast_hours: Math.max(2, Math.min(120, Math.trunc(forecastHours))),
       current:
-        "wind_gusts_10m,shortwave_radiation,direct_radiation,diffuse_radiation,direct_normal_irradiance,soil_temperature_0cm,soil_temperature_6cm,soil_temperature_18cm,soil_temperature_54cm",
+        "wind_gusts_10m,shortwave_radiation,direct_radiation,diffuse_radiation,direct_normal_irradiance,vapour_pressure_deficit,evapotranspiration,et0_fao_evapotranspiration,soil_temperature_0cm,soil_temperature_6cm,soil_temperature_18cm,soil_temperature_54cm,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,soil_moisture_3_to_9cm,soil_moisture_9_to_27cm,soil_moisture_27_to_81cm",
       hourly:
-        "wind_gusts_10m,shortwave_radiation,direct_radiation,diffuse_radiation,direct_normal_irradiance,soil_temperature_0cm,soil_temperature_6cm,soil_temperature_18cm,soil_temperature_54cm"
+        "wind_gusts_10m,shortwave_radiation,direct_radiation,diffuse_radiation,direct_normal_irradiance,vapour_pressure_deficit,evapotranspiration,et0_fao_evapotranspiration,soil_temperature_0cm,soil_temperature_6cm,soil_temperature_18cm,soil_temperature_54cm,soil_moisture_0_to_1cm,soil_moisture_1_to_3cm,soil_moisture_3_to_9cm,soil_moisture_9_to_27cm,soil_moisture_27_to_81cm"
     }
   });
 

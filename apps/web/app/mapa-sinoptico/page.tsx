@@ -2,7 +2,7 @@
 
 import type { RoadSynopticResponse } from "@nro-weather/shared";
 import type { FeatureCollection, LineString } from "geojson";
-import { AlertTriangle, Loader2, RefreshCw, Route, ThermometerSun } from "lucide-react";
+import { AlertTriangle, Loader2, RefreshCw, Sprout, ThermometerSun } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Map, { Layer, NavigationControl, Source, type LayerProps, type MapLayerMouseEvent } from "react-map-gl/maplibre";
 import { AppShell } from "../../components/layout/app-shell";
@@ -17,9 +17,9 @@ type SegmentFeatureProps = {
 };
 
 const initialViewState = {
-  latitude: -13.8,
-  longitude: -55.7,
-  zoom: 5.8
+  latitude: -15.5,
+  longitude: -52.5,
+  zoom: 3.2
 };
 const SYNOPTIC_AUTO_REFRESH_MS = 2 * 60 * 1000;
 
@@ -83,7 +83,7 @@ export default function MapaSinopticoPage() {
       setError(null);
     }
     try {
-      const response = await apiFetch<RoadSynopticResponse>("/weather/road/synoptic?maxDistanceKm=35", {}, token);
+      const response = await apiFetch<RoadSynopticResponse>("/weather/road/synoptic?maxDistanceKm=150", {}, token);
       setData(response);
       if (response.segments[0]) {
         setSelectedSegmentId((current) => current ?? response.segments[0].id);
@@ -132,9 +132,9 @@ export default function MapaSinopticoPage() {
           <section className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div>
-                <h1 className="text-xl font-semibold text-nro-navy">Mapa sinoptico da rodovia</h1>
+                <h1 className="text-xl font-semibold text-nro-navy">Mapa sinótico do agro brasileiro</h1>
                 <p className="mt-1 text-sm text-nro-blue">
-                  Visualize a BR em linha continua com cor por condicao meteorologica no trecho.
+                  Compare as condições meteorológicas nas zonas produtivas das cinco regiões do país.
                 </p>
                 <p className="mt-1 text-xs text-nro-blue">
                   Atualizacao automatica a cada {Math.round(SYNOPTIC_AUTO_REFRESH_MS / 60000)} minutos.
@@ -172,7 +172,7 @@ export default function MapaSinopticoPage() {
                 onClick={handleMapClick}
               >
                 <div className="absolute left-3 top-3 z-10 rounded-md bg-white/90 px-2 py-1 text-xs font-medium text-nro-blue shadow">
-                  Clique em um trecho colorido para ver os detalhes
+                  Clique em uma zona colorida para ver os detalhes
                 </div>
                 <NavigationControl position="top-right" />
 
@@ -195,16 +195,17 @@ export default function MapaSinopticoPage() {
               </div>
 
               <div className="mt-5 rounded-xl border border-nro-blue/10 bg-white/80 p-3">
-                <h3 className="text-xs font-semibold uppercase tracking-wide text-nro-blue">Trecho selecionado</h3>
+                <h3 className="text-xs font-semibold uppercase tracking-wide text-nro-blue">Região selecionada</h3>
                 {selectedSegment ? (
                   <div className="mt-2 space-y-2 text-sm text-nro-navy">
                     <p className="flex items-center gap-1 font-semibold">
-                      <Route className="h-4 w-4 text-nro-teal" />
+                      <Sprout className="h-4 w-4 text-nro-teal" />
                       {selectedSegment.name}
                     </p>
                     <p>
-                      {selectedSegment.highwayCode.replace("BR", "BR-")} | KM {selectedSegment.kmStart.toFixed(1)} ao KM{" "}
-                      {selectedSegment.kmEnd.toFixed(1)}
+                      {selectedSegment.highwayCode === "CENTRO_OESTE"
+                        ? "Centro-Oeste"
+                        : selectedSegment.highwayCode.charAt(0) + selectedSegment.highwayCode.slice(1).toLowerCase()}
                     </p>
                     <p>
                       <span className="font-semibold">Risco:</span> {selectedSegment.riskLevel}
@@ -222,7 +223,7 @@ export default function MapaSinopticoPage() {
                         </p>
                         <p>Vento: {selectedSegment.weather.windKmh.toFixed(1)} km/h</p>
                         <p className="text-xs text-nro-blue">
-                          Fonte {selectedSegment.weather.source} | distancia ao eixo{" "}
+                          Fonte {selectedSegment.weather.source} | distância até a zona monitorada{" "}
                           {selectedSegment.weather.distanceToSegmentKm.toFixed(2)} km
                         </p>
                         <p className="text-xs text-nro-blue">
@@ -234,18 +235,18 @@ export default function MapaSinopticoPage() {
                         </p>
                       </>
                     ) : (
-                      <p className="text-xs text-nro-blue">Sem observacao recente para este trecho.</p>
+                      <p className="text-xs text-nro-blue">Sem observação recente para esta região.</p>
                     )}
                   </div>
                 ) : (
-                  <p className="mt-2 text-sm text-nro-blue">Nenhum trecho disponivel.</p>
+                  <p className="mt-2 text-sm text-nro-blue">Nenhuma região disponível.</p>
                 )}
               </div>
 
               <div className="mt-4 rounded-xl border border-nro-blue/10 bg-white/80 p-3">
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-nro-blue">Cobertura</h3>
                 <p className="mt-1 text-xs text-nro-navy">
-                  Segmentos carregados: <span className="font-semibold">{data?.segments.length ?? 0}</span>
+                  Regiões carregadas: <span className="font-semibold">{data?.segments.length ?? 0}</span>
                 </p>
                 <p className="text-xs text-nro-navy">
                   Ultima atualizacao:{" "}

@@ -45,7 +45,7 @@ type OpenMeteoArchiveResponse = {
 type RoadPointRow = {
   id: string;
   name: string;
-  highwayCode: "BR163" | "BR364" | "BR070";
+  highwayCode: "NORTE" | "NORDESTE" | "CENTRO_OESTE" | "SUDESTE" | "SUL";
   kmMarker: number;
   lat: number;
   lon: number;

@@ -7,7 +7,7 @@ export async function authRequired(req: Request, res: Response, next: NextFuncti
   const authHeader = req.headers.authorization;
   const token = authHeader?.startsWith("Bearer ")
     ? authHeader.replace("Bearer ", "").trim()
-    : req.cookies?.["nro-weather-session"];
+    : req.cookies?.["agroclima-brasil-session"];
   if (!token) {
     return res.status(401).json({ message: "Token não informado." });
   }

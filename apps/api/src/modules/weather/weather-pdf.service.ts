@@ -53,11 +53,11 @@ function resolveAssetPath(fileNames: string[]) {
 }
 
 function resolveLogoPath() {
-  return resolveAssetPath(["logo-nova-rota.png", "logo-nova-rota-white.png", "logo-nova-rota-alt.png"]);
+  return null;
 }
 
 function resolveNroWeatherLogoPath() {
-  return resolveAssetPath(["logo-nro-weather-ia.png", "logo-nro-weather.png"]);
+  return null;
 }
 
 function drawLogoInCard(
@@ -244,8 +244,8 @@ export async function generateWeatherPointPdf(input: WeatherPointPdfInput): Prom
   const rightCardX = leftCardX + leftCardWidth + 10;
   const rightCardWidth = contentWidth - (rightCardX - pageMargin) - 12;
 
-  drawLogoInCard(doc, logoPath, leftCardX, topCardY, leftCardWidth, topCardHeight, "Nova Rota do Oeste", 12);
-  drawLogoInCard(doc, nroWeatherLogoPath, rightCardX, topCardY, rightCardWidth, topCardHeight, "NRO Weather IA", 17);
+  drawLogoInCard(doc, logoPath, leftCardX, topCardY, leftCardWidth, topCardHeight, "AGRONEGÓCIO BRASILEIRO", 12);
+  drawLogoInCard(doc, nroWeatherLogoPath, rightCardX, topCardY, rightCardWidth, topCardHeight, "AGROCLIMA BRASIL IA", 17);
 
   doc
     .font("Helvetica")
@@ -274,8 +274,8 @@ export async function generateWeatherPointPdf(input: WeatherPointPdfInput): Prom
 
   doc.y = pageMargin + headerHeight + 12;
   const referenceLabel = input.roadReference
-    ? `${input.roadReference.kmDisplay} (${input.roadReference.highwayCode})`
-    : `KM ${typeof input.kmMarker === "number" ? input.kmMarker.toFixed(3) : "-"}`;
+    ? `${input.roadReference.segmentName} (${input.roadReference.highwayCode.replace("_", "-")})`
+    : "Ponto agroclimático livre";
   doc
     .font("Helvetica")
     .fillColor(COLORS.muted)
@@ -283,7 +283,7 @@ export async function generateWeatherPointPdf(input: WeatherPointPdfInput): Prom
     .text(
       `Referencia: ${input.pointName ?? "Ponto nao identificado"} | Coordenadas: ${input.lat.toFixed(
         6
-      )}, ${input.lon.toFixed(6)} | ${referenceLabel}${input.roadReference ? ` | Distancia ao eixo ${input.roadReference.distanceToAxisM.toFixed(1)} m` : ""}`,
+      )}, ${input.lon.toFixed(6)} | ${referenceLabel}${input.roadReference ? ` | Distância da zona ${(input.roadReference.distanceToAxisM / 1000).toFixed(1)} km` : ""}`,
       pageMargin + 2,
       doc.y,
       { width: contentWidth - 4 }
@@ -305,7 +305,7 @@ export async function generateWeatherPointPdf(input: WeatherPointPdfInput): Prom
   drawLabelValue(doc, "Ponto de referencia", input.pointName ?? "Ponto nao identificado", pageMargin + 10, infoY, infoColWidth);
   drawLabelValue(
     doc,
-    "KM / Coordenadas",
+    "Região / Coordenadas",
     `${referenceLabel} | ${input.lat.toFixed(6)}, ${input.lon.toFixed(6)}`,
     pageMargin + 12 + infoColWidth,
     infoY,
@@ -370,7 +370,7 @@ export async function generateWeatherPointPdf(input: WeatherPointPdfInput): Prom
     `Chuva intensa: ${input.weather.insight.rainRisk}`,
     `Frio: ${input.weather.insight.coldRisk}`,
     `Alagamento: ${input.weather.insight.floodRisk}`,
-    `Pista: ${input.weather.insight.trackCondition}`,
+    `Atividade a campo: ${input.weather.insight.trackCondition}`,
     `Visibilidade: ${input.weather.insight.visibilityRisk}`,
     `Janela sugerida: ${input.weather.insight.trafficWindowSuggestion}`
   ];
@@ -410,7 +410,7 @@ export async function generateWeatherPointPdf(input: WeatherPointPdfInput): Prom
     .font("Helvetica")
     .fontSize(8)
     .fillColor(COLORS.muted)
-    .text("Copyright Equipe de Eficiencia Operacional NRO, by Willian Gregorio.", {
+    .text("Copyright AgroClima Brasil IA, by Willian Gregorio.", {
       align: "center"
     });
 

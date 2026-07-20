@@ -76,11 +76,11 @@ async function generateAiSummary(baseSummary: string, details: string): Promise<
           {
             role: "system",
             content:
-              "Você é um analista operacional de rodovias. Responda em português com até 2 frases objetivas."
+              "Você é um analista agroclimático do agronegócio brasileiro. Responda em português com até 2 frases objetivas e práticas para o produtor."
           },
           {
             role: "user",
-            content: `Resumo base: ${baseSummary}\n\nContexto: ${details}\n\nRefine o resumo para operação rodoviária.`
+            content: `Resumo base: ${baseSummary}\n\nContexto: ${details}\n\nRefine o resumo para planejamento agrícola, pecuário e de armazenagem.`
           }
         ]
       })
@@ -119,12 +119,12 @@ export async function buildRoadInsight(
 
   const floodRiskText =
     floodLevel === "CRITICO"
-      ? "Risco muito alto de alagamento em trechos com drenagem crítica."
+      ? "Risco muito alto de encharcamento, erosão e alagamento em áreas sensíveis."
       : floodLevel === "ALTO"
-        ? "Risco alto de pontos de alagamento em trechos urbanos e baixadas."
+        ? "Risco alto de encharcamento em lavouras, baixadas e acessos rurais."
         : floodLevel === "MODERADO"
-          ? "Atenção para pontos de acúmulo de água."
-          : "Sem indícios relevantes de alagamento.";
+          ? "Atenção para acúmulo de água e restrição de entrada de máquinas."
+          : "Sem indícios relevantes de encharcamento.";
 
   const trackCondition: RoadInsight["trackCondition"] =
     rain2h >= 20 || current.precipitationMm >= 12 ? "PERIGOSA" : rain2h >= 4 ? "MOLHADA" : "SECA";
@@ -140,23 +140,23 @@ export async function buildRoadInsight(
 
   const visibilityText =
     visibilityLevel === "CRITICO"
-      ? "Visibilidade crítica, alto risco operacional."
+      ? "Visibilidade crítica; suspenda operações com máquinas em campo aberto."
       : visibilityLevel === "ALTO"
-        ? "Visibilidade reduzida, recomenda-se velocidade controlada."
+        ? "Visibilidade reduzida; redobre os cuidados com máquinas e deslocamentos rurais."
         : visibilityLevel === "MODERADO"
-          ? "Visibilidade moderada, manter atenção reforçada."
-          : "Visibilidade adequada para operação.";
+          ? "Visibilidade moderada; mantenha atenção nas operações de campo."
+          : "Visibilidade adequada para atividades agropecuárias.";
 
   const bestWindow = forecast
     .slice(0, 6)
     .sort((a, b) => a.precipitationMm + a.windKmh * 0.2 - (b.precipitationMm + b.windKmh * 0.2))[0];
 
   const trafficSuggestion = bestWindow
-    ? `Melhor janela de tráfego nas próximas horas: ${dayjs(bestWindow.timestamp).format("HH:mm")}, com precipitação estimada de ${bestWindow.precipitationMm.toFixed(1)} mm.`
-    : "Sem janela ideal definida para as próximas horas.";
+    ? `Melhor janela para atividades a campo nas próximas horas: ${dayjs(bestWindow.timestamp).format("HH:mm")}, com precipitação estimada de ${bestWindow.precipitationMm.toFixed(1)} mm.`
+    : "Sem janela agroclimática ideal definida para as próximas horas.";
 
   const riskLevel = pickRiskLevel([rainRisk.level, coldRisk.level, floodLevel, visibilityLevel]);
-  const summaryBase = `${rainRisk.text} ${coldRisk.text} ${floodRiskText} Condição da pista: ${trackCondition.toLowerCase()}.`;
+  const summaryBase = `${rainRisk.text} ${coldRisk.text} ${floodRiskText} Condição para atividade a campo: ${trackCondition.toLowerCase()}.`;
 
   const summary = await generateAiSummary(
     summaryBase,
@@ -201,7 +201,7 @@ export async function buildRoadInsight(
     alerts.push({
       type: "VENTO",
       level: current.windKmh >= 65 ? "CRITICO" : "ALTO",
-      message: "Rajadas fortes detectadas, risco de instabilidade para veículos altos."
+      message: "Rajadas fortes detectadas; evite pulverização e operações com equipamentos sensíveis ao vento."
     });
   }
 

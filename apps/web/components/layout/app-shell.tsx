@@ -2,7 +2,7 @@
 
 import { UserRole } from "@nro-weather/shared";
 import clsx from "clsx";
-import { BarChart3, CalendarRange, Flame, LogOut, MapPinned, Route, Server, Shield, Users, Lock } from "lucide-react";
+import { BarChart3, CalendarRange, Flame, LogOut, MapPinned, Sprout, Server, Shield, Users, Lock } from "lucide-react";
 import Link from "next/link";
 import { useRouter, usePathname } from "next/navigation";
 import { ComponentType, PropsWithChildren, useState } from "react";
@@ -52,7 +52,7 @@ const navItems: NavItem[] = [
     label: "Mapa Sinoptico",
     href: "/mapa-sinoptico",
     roles: ["ADMIN", "SUPERVISOR", "VISUALIZADOR"],
-    icon: Route
+    icon: Sprout
   },
   {
     label: "Relatórios",
@@ -159,7 +159,7 @@ export function AppShell({ children }: PropsWithChildren) {
 
       <footer className="px-4 pb-4 md:px-8">
         <p className="text-center text-xs text-nro-blue/80">
-          Copyright {currentYear} Equipe de Eficiencia Operacional NRO, by Willian Gregorio.
+          Copyright {currentYear} AgroClima Brasil IA, by Willian Gregorio.
         </p>
       </footer>
 

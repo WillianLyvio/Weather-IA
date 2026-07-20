@@ -42,14 +42,15 @@ function riskTagClasses(riskLevel: OperationalRealtimePoint["riskLevel"]) {
   return "border-emerald-200 bg-emerald-100 text-emerald-700";
 }
 
-function formatHighwayLabel(highwayCode: OperationalRealtimePoint["highwayCode"]) {
-  if (highwayCode === "BR364") {
-    return "BR-364";
-  }
-  if (highwayCode === "BR070") {
-    return "BR-070";
-  }
-  return "BR-163";
+function formatRegionLabel(regionCode: OperationalRealtimePoint["highwayCode"]) {
+  const labels: Record<OperationalRealtimePoint["highwayCode"], string> = {
+    NORTE: "Norte",
+    NORDESTE: "Nordeste",
+    CENTRO_OESTE: "Centro-Oeste",
+    SUDESTE: "Sudeste",
+    SUL: "Sul"
+  };
+  return labels[regionCode];
 }
 
 export default function DashboardPage() {
@@ -115,7 +116,7 @@ export default function DashboardPage() {
                 accent="teal"
               />
               <KpiCard
-                title="Trechos de risco"
+                title="Polos em risco"
                 value={String(data.kpis.riskPoints)}
                 subtitle="Pontos com ocorrências severas"
                 accent="lime"
@@ -140,7 +141,7 @@ export default function DashboardPage() {
                     Locais com risco de seca e incendio
                   </h3>
                   <p className="mt-1 text-xs text-slate-600">
-                    Ranking operacional calculado com umidade do solo, chuva acumulada, VPD, temperatura, vento e
+                    Ranking agroclimático calculado com umidade do solo, chuva acumulada, VPD, temperatura, vento e
                     radiacao.
                   </p>
                 </div>
@@ -155,7 +156,7 @@ export default function DashboardPage() {
                   <thead className="text-xs uppercase text-orange-700">
                     <tr>
                       <th className="py-2">Ponto</th>
-                      <th className="py-2">KM</th>
+                      <th className="py-2">Região</th>
                       <th className="py-2">Incendio</th>
                       <th className="py-2">Seca</th>
                       <th className="py-2">Sem chuva</th>
@@ -170,7 +171,7 @@ export default function DashboardPage() {
                       <tr key={point.pointId} className="border-t border-orange-100">
                         <td className="py-2 font-medium text-nro-navy">{point.pointName}</td>
                         <td className="py-2">
-                          {formatHighwayLabel(point.highwayCode)} KM {point.kmMarker.toFixed(1)}
+                          {formatRegionLabel(point.highwayCode)}
                         </td>
                         <td className="py-2">
                           <span
@@ -201,14 +202,14 @@ export default function DashboardPage() {
 
             <section className="glass-card rounded-2xl border border-white/60 p-4 shadow-card">
               <h3 className="mb-3 text-sm font-semibold uppercase tracking-wide text-nro-blue">
-                Trechos com maior risco recente
+                Polos com maior risco recente
               </h3>
               <div className="overflow-auto">
                 <table className="min-w-full text-left text-sm">
                   <thead className="text-xs uppercase text-nro-blue">
                     <tr>
                       <th className="py-2">Ponto</th>
-                      <th className="py-2">KM</th>
+                      <th className="py-2">Cobertura</th>
                       <th className="py-2">Risco</th>
                       <th className="py-2">Última leitura</th>
                     </tr>
@@ -217,7 +218,7 @@ export default function DashboardPage() {
                     {data.criticalPoints.map((point) => (
                       <tr key={point.pointId} className="border-t border-nro-blue/10">
                         <td className="py-2 font-medium text-nro-navy">{point.pointName}</td>
-                        <td className="py-2">{point.kmMarker}</td>
+                        <td className="py-2">Brasil</td>
                         <td className="py-2">{point.riskLevel}</td>
                         <td className="py-2">
                           {new Date(point.lastObservedAt).toLocaleString("pt-BR", {
@@ -235,10 +236,10 @@ export default function DashboardPage() {
             <section className="glass-card rounded-2xl border border-white/60 p-4 shadow-card">
               <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
                 <h3 className="text-sm font-semibold uppercase tracking-wide text-nro-blue">
-                  Pontos Operacionais Nova Rota (SAU, Pedagio e PPV)
+                  Polos produtivos monitorados
                 </h3>
                 <p className="text-xs text-nro-blue">
-                  Clima em tempo real por ponto operacional monitorado
+                  Condições em tempo real para apoio ao planejamento agrícola
                 </p>
               </div>
 
@@ -247,7 +248,7 @@ export default function DashboardPage() {
                   <thead className="text-xs uppercase text-nro-blue">
                     <tr>
                       <th className="py-2">Ponto</th>
-                      <th className="py-2">KM</th>
+                      <th className="py-2">Região</th>
                       <th className="py-2">Temp</th>
                       <th className="py-2">Chuva</th>
                       <th className="py-2">Chance</th>
@@ -262,7 +263,7 @@ export default function DashboardPage() {
                       <tr key={point.pointId} className="border-t border-nro-blue/10">
                         <td className="py-2 font-medium text-nro-navy">{point.pointName}</td>
                         <td className="py-2">
-                          {formatHighwayLabel(point.highwayCode)} KM {point.kmMarker.toFixed(1)}
+                          {formatRegionLabel(point.highwayCode)}
                         </td>
                         <td className="py-2">{point.temperatureC.toFixed(1)}°C</td>
                         <td className="py-2">{point.precipitationMm.toFixed(1)} mm</td>

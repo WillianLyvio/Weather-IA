@@ -32,14 +32,10 @@ function formatDateTime(value: string | Date = new Date()): string {
   return dayjs(value).format("DD/MM/YYYY HH:mm");
 }
 
-function formatHighwayLabel(highwayCode: FireRiskCorridorSegment["highwayCode"]) {
-  if (highwayCode === "BR364") {
-    return "BR-364";
-  }
-  if (highwayCode === "BR070") {
-    return "BR-070";
-  }
-  return "BR-163";
+function formatHighwayLabel(regionCode: FireRiskCorridorSegment["highwayCode"]) {
+  return regionCode === "CENTRO_OESTE"
+    ? "Centro-Oeste"
+    : regionCode.charAt(0) + regionCode.slice(1).toLowerCase();
 }
 
 function formatBufferDistance(bufferKm: number) {
@@ -72,11 +68,11 @@ function resolveAssetPath(fileNames: string[]) {
 }
 
 function resolveLogoPath() {
-  return resolveAssetPath(["logo-nova-rota.png", "logo-nova-rota-white.png", "logo-nova-rota-alt.png"]);
+  return null;
 }
 
 function resolveNroWeatherLogoPath() {
-  return resolveAssetPath(["logo-nro-weather-ia.png", "logo-nro-weather.png"]);
+  return null;
 }
 
 function drawLogoInCard(
@@ -197,8 +193,8 @@ function drawHeader(
   const rightCardX = leftCardX + leftCardWidth + 10;
   const rightCardWidth = contentWidth - (rightCardX - pageMargin) - 12;
 
-  drawLogoInCard(doc, logoPath, leftCardX, topCardY, leftCardWidth, topCardHeight, "Nova Rota do Oeste", 12);
-  drawLogoInCard(doc, nroWeatherLogoPath, rightCardX, topCardY, rightCardWidth, topCardHeight, "NRO Weather IA", 17);
+  drawLogoInCard(doc, logoPath, leftCardX, topCardY, leftCardWidth, topCardHeight, "AGRONEGÓCIO BRASILEIRO", 12);
+  drawLogoInCard(doc, nroWeatherLogoPath, rightCardX, topCardY, rightCardWidth, topCardHeight, "AGROCLIMA BRASIL IA", 17);
 
   doc
     .font("Helvetica")
@@ -218,7 +214,7 @@ function drawHeader(
     .font("Helvetica")
     .fillColor("white")
     .fontSize(8.5)
-    .text("Indice operacional NRO para apoio a priorizacao de trechos", pageMargin + 14, pageMargin + 102, {
+    .text("Índice agroclimático para priorização de regiões produtivas", pageMargin + 14, pageMargin + 102, {
       width: contentWidth - 28,
       align: "center"
     });
@@ -232,7 +228,7 @@ function drawSegmentSummary(
   pageMargin: number,
   contentWidth: number
 ) {
-  drawSectionTitle(doc, "Trecho avaliado", pageMargin);
+  drawSectionTitle(doc, "Região avaliada", pageMargin);
 
   const risk = riskColors(segment.riskLevel);
   const boxHeight = 94;
@@ -248,19 +244,19 @@ function drawSegmentSummary(
     .text(segment.riskLevel, pageMargin + 20, boxY + 19, { width: 98, align: "center" });
 
   const colWidth = (contentWidth - 156) / 3;
-  drawLabelValue(doc, "Trecho", segment.name, pageMargin + 142, boxY + 12, colWidth);
+  drawLabelValue(doc, "Região", segment.name, pageMargin + 142, boxY + 12, colWidth);
   drawLabelValue(
     doc,
-    "Rodovia / KM",
-    `${formatHighwayLabel(segment.highwayCode)} | ${segment.kmStart.toFixed(1)} ao ${segment.kmEnd.toFixed(1)}`,
+    "Macrorregião",
+    formatHighwayLabel(segment.highwayCode),
     pageMargin + 142 + colWidth,
     boxY + 12,
     colWidth
   );
   drawLabelValue(
     doc,
-    "Faixa",
-    `${formatBufferDistance(segment.bufferKm)} em ambos os lados do eixo`,
+    "Raio agroclimático",
+    formatBufferDistance(segment.bufferKm),
     pageMargin + 142 + colWidth * 2,
     boxY + 12,
     colWidth
@@ -340,12 +336,12 @@ function drawSegmentsTable(
   pageMargin: number,
   contentWidth: number
 ) {
-  drawSectionTitle(doc, "Resumo dos segmentos", pageMargin);
+  drawSectionTitle(doc, "Resumo das regiões", pageMargin);
 
   const columns = [
-    { label: "Trecho", width: 170 },
-    { label: "Rodovia", width: 62 },
-    { label: "KM", width: 88 },
+    { label: "Região", width: 170 },
+    { label: "Macrorregião", width: 62 },
+    { label: "Cobertura", width: 88 },
     { label: "Risco", width: 70 },
     { label: "Inc.", width: 46 },
     { label: "Seca", width: 46 }
@@ -381,7 +377,7 @@ function drawSegmentsTable(
     const values = [
       segment.name,
       formatHighwayLabel(segment.highwayCode),
-      `${segment.kmStart.toFixed(1)}-${segment.kmEnd.toFixed(1)}`,
+      `${formatBufferDistance(segment.bufferKm)}`,
       segment.riskLevel,
       segment.fireRiskIndex.toFixed(0),
       segment.droughtIndex.toFixed(0)
@@ -421,9 +417,9 @@ function drawSources(
     .font("Helvetica")
     .fontSize(8.2)
     .text(
-      `O corredor e gerado com ST_Buffer sobre o eixo rodoviario. A faixa exibida neste boletim e de ${formatBufferDistance(
+      `A zona agroclimática usa um raio de ${formatBufferDistance(
         map.bufferKm
-      )} em ambos os lados do eixo.`,
+      )} em torno dos polos produtivos de referência.`,
       { width: contentWidth }
     );
   doc.moveDown(0.5);
@@ -461,7 +457,7 @@ export async function generateFireRiskCorridorPdf(input: FireRiskCorridorPdfInpu
     .font("Helvetica")
     .fontSize(8)
     .fillColor(COLORS.muted)
-    .text("Copyright Equipe de Eficiencia Operacional NRO, by Willian Gregorio.", {
+    .text("Copyright AgroClima Brasil IA, by Willian Gregorio.", {
       align: "center"
     });
 

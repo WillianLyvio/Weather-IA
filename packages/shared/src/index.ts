@@ -1,6 +1,6 @@
 export type UserRole = "ADMIN" | "SUPERVISOR" | "VISUALIZADOR";
-export type RoadPointType = "CIDADE" | "SAU" | "PEDAGIO" | "PPV";
-export type HighwayCode = "BR163" | "BR364" | "BR070";
+export type RoadPointType = "POLO_AGRO" | "COOPERATIVA" | "ARMAZEM" | "TERMINAL";
+export type HighwayCode = "NORTE" | "NORDESTE" | "CENTRO_OESTE" | "SUDESTE" | "SUL";
 
 export interface AuthUser {
   id: string;

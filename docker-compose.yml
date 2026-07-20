@@ -1,7 +1,9 @@
+name: weather-ia
+
 services:
   postgres:
     image: postgis/postgis:16-3.4
-    container_name: nro-weather-postgres
+    container_name: weather-ia-postgres
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-postgres}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?Defina POSTGRES_PASSWORD no arquivo .env da raiz}

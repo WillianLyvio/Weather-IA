@@ -1,4 +1,4 @@
-# NRO Weather IA - Guia de Instrucoes, Deploy e Seguranca
+# AgroClima Brasil IA - Guia de Instrucoes, Deploy e Seguranca
 
 ## 1) Objetivo
 Este documento consolida como operar o projeto localmente, como publicar em producao e quais controles de seguranca devem ser aplicados antes de go-live.

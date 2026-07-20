@@ -89,11 +89,11 @@ function resolveAssetPath(fileNames: string[]) {
 }
 
 function resolveLogoPath() {
-  return resolveAssetPath(["logo-nova-rota.png", "logo-nova-rota-white.png", "logo-nova-rota-alt.png"]);
+  return null;
 }
 
 function resolveNroWeatherLogoPath() {
-  return resolveAssetPath(["logo-nro-weather-ia.png", "logo-nro-weather.png"]);
+  return null;
 }
 
 function drawLogoInCard(
@@ -223,8 +223,8 @@ function drawReportHeader(
   const rightCardX = leftCardX + leftCardWidth + 10;
   const rightCardWidth = contentWidth - (rightCardX - pageMargin) - 12;
 
-  drawLogoInCard(doc, logoPath, leftCardX, topCardY, leftCardWidth, topCardHeight, "Nova Rota do Oeste", 12);
-  drawLogoInCard(doc, nroWeatherLogoPath, rightCardX, topCardY, rightCardWidth, topCardHeight, "NRO Weather IA", 17);
+  drawLogoInCard(doc, logoPath, leftCardX, topCardY, leftCardWidth, topCardHeight, "AGRONEGÓCIO BRASILEIRO", 12);
+  drawLogoInCard(doc, nroWeatherLogoPath, rightCardX, topCardY, rightCardWidth, topCardHeight, "AGROCLIMA BRASIL IA", 17);
 
   doc
     .font("Helvetica")
@@ -475,7 +475,7 @@ export async function generateReportPdf(filters: ReportFilters): Promise<Buffer>
       .font("Helvetica")
       .fontSize(8)
       .fillColor(COLORS.muted)
-      .text("Copyright Equipe de Eficiencia Operacional NRO, by Willian Gregorio.", doc.page.margins.left, doc.page.height - 34, {
+      .text("Copyright AgroClima Brasil IA, by Willian Gregorio.", doc.page.margins.left, doc.page.height - 34, {
         width: doc.page.width - doc.page.margins.left - doc.page.margins.right,
         align: "center"
       });
@@ -483,7 +483,7 @@ export async function generateReportPdf(filters: ReportFilters): Promise<Buffer>
       .fontSize(8)
       .fillColor(COLORS.muted)
       .text(
-        `NRO Weather IA | Pagina ${index + 1} de ${pageRange.count}`,
+        `AgroClima Brasil IA | Pagina ${index + 1} de ${pageRange.count}`,
         doc.page.margins.left,
         doc.page.height - 22,
         {
@@ -508,7 +508,7 @@ export async function generateReportExcel(filters: ReportFilters): Promise<Buffe
   worksheet.columns = [
     { header: "Data/Hora", key: "observedAt", width: 20 },
     { header: "Ponto", key: "pointName", width: 30 },
-    { header: "KM", key: "kmMarker", width: 12 },
+    { header: "Polo", key: "kmMarker", width: 12 },
     { header: "Temperatura (C)", key: "temperatureC", width: 18 },
     { header: "Umidade (%)", key: "humidity", width: 12 },
     { header: "Precipitacao (mm)", key: "precipitationMm", width: 18 },

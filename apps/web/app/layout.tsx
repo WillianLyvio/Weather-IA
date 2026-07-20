@@ -11,9 +11,9 @@ const poppins = Poppins({
 });
 
 export const metadata: Metadata = {
-  title: "NRO Weather IA",
+  title: "AgroClima Brasil IA",
   description:
-    "Plataforma inteligente para monitoramento climático, riscos operacionais e relatórios na BR-163 (MT)."
+    "Inteligência agroclimática para monitoramento, riscos e planejamento do agronegócio em todo o Brasil."
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {

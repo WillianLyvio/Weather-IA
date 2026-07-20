@@ -24,9 +24,9 @@ type WeatherMapProps = {
 };
 
 const initialViewState = {
-  latitude: -13.8,
-  longitude: -55.7,
-  zoom: 5.8
+  latitude: -15.5,
+  longitude: -52.5,
+  zoom: 3.2
 };
 
 const mapStyle = openStreetMapRasterStyle;
@@ -58,7 +58,7 @@ export function WeatherMap({
                 className={`h-3 w-3 rounded-full ring-2 ring-white ${
                   point.isCritical ? "bg-red-500" : "bg-nro-teal"
                 }`}
-                title={`${point.name} - KM ${point.kmMarker}`}
+                title={point.name}
               />
             </Marker>
           ))}
@@ -99,13 +99,16 @@ export function WeatherMap({
           <div className="space-y-4 text-sm text-nro-navy">
             {weatherData.roadReference ? (
               <div className="rounded-xl border border-nro-blue/20 bg-white/85 p-3">
-                <p className="text-xs uppercase text-nro-blue">Eixo da rodovia</p>
+                <p className="text-xs uppercase text-nro-blue">Região agroclimática mais próxima</p>
                 <p className="mt-1 text-base font-semibold text-nro-navy">
-                  {weatherData.roadReference.kmDisplay} | {weatherData.roadReference.highwayCode}
+                  {weatherData.roadReference.highwayCode === "CENTRO_OESTE"
+                    ? "Centro-Oeste"
+                    : weatherData.roadReference.highwayCode.charAt(0) +
+                      weatherData.roadReference.highwayCode.slice(1).toLowerCase()}
                 </p>
                 <p className="text-xs text-nro-blue">
-                  {weatherData.roadReference.segmentName} | distancia ao eixo: {" "}
-                  {weatherData.roadReference.distanceToAxisM.toFixed(1)} m
+                  {weatherData.roadReference.segmentName} | distância da zona de referência: {" "}
+                  {(weatherData.roadReference.distanceToAxisM / 1000).toFixed(1)} km
                 </p>
               </div>
             ) : null}
@@ -172,7 +175,7 @@ export function WeatherMap({
               <p className="text-xs uppercase text-nro-blue">Insight inteligente</p>
               <p className="mt-1 font-semibold">Risco geral: {weatherData.insight.riskLevel}</p>
               <p className="mt-2">{weatherData.insight.summary}</p>
-              <p className="mt-2">Condicao da pista: {weatherData.insight.trackCondition}</p>
+              <p className="mt-2">Condição para atividade a campo: {weatherData.insight.trackCondition}</p>
               <p>{weatherData.insight.trafficWindowSuggestion}</p>
             </div>
 

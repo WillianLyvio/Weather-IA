@@ -51,7 +51,7 @@ app.use(apiLimiter);
 app.get("/health", (_req, res) => {
   res.json({
     status: "ok",
-    service: "nro-weather-api",
+    service: "agroclima-brasil-api",
     timestamp: new Date().toISOString()
   });
 });

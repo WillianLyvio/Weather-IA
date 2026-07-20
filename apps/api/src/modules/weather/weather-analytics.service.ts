@@ -26,7 +26,7 @@ type NearestPointRow = {
 type SynopticSegmentRow = {
   id: string;
   name: string;
-  highwayCode: "BR163" | "BR364" | "BR070";
+  highwayCode: "NORTE" | "NORDESTE" | "CENTRO_OESTE" | "SUDESTE" | "SUL";
   kmStart: number;
   kmEnd: number;
   geometry: unknown;
@@ -267,7 +267,7 @@ export async function compareWeatherProvidersAtLocation(
   return {
     generatedAt: new Date().toISOString(),
     agent: {
-      name: "NRO Realtime Weather Agent",
+      name: "AgroClima Brasil Realtime Agent",
       mode: "REALTIME_MULTI_SOURCE",
       checkedAt: agentResult.checkedAt,
       internetDataOnly: true

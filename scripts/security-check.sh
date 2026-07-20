@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 
-# 🔐 Script de Verificação de Segurança - NRO Weather IA
+# 🔐 Script de Verificação de Segurança - AgroClima Brasil IA
 # Execute este script antes de fazer deploy em produção
 # Uso: ./security-check.sh [environment] [api_url]
 # Exemplo: ./security-check.sh production https://api.seu-dominio.com.br
@@ -39,7 +39,7 @@ test_warn() {
   echo -e "${YELLOW}⚠️ WARN${NC}: $1"
 }
 
-print_header "🔐 NRO Weather IA - Security Check"
+print_header "🔐 AgroClima Brasil IA - Security Check"
 echo "Environment: ${ENVIRONMENT}"
 echo "API URL: ${API_URL}"
 echo ""

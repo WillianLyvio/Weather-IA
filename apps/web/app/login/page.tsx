@@ -45,22 +45,17 @@ export default function LoginPage() {
         <div className="max-w-lg space-y-8">
           <div className="space-y-4">
             <p className="inline-flex rounded-full bg-nro-teal/20 px-3 py-1 text-xs font-semibold uppercase tracking-wider text-nro-teal">
-              Monitoramento Operacional
+              Monitoramento Agroclimático
             </p>
             <h1 className="text-5xl font-semibold leading-tight text-nro-navy">
-              Plataforma inteligente de clima para a BR-163
+              Inteligência climática para o agro brasileiro
             </h1>
             <p className="text-base text-nro-blue">
-              Visualize riscos, acompanhe previsão em tempo real e gere relatórios executivos para operação
-              da Nova Rota do Oeste.
+              Visualize riscos, acompanhe a previsão em tempo real e gere relatórios para o planejamento
+              de polos produtivos em todas as regiões do Brasil.
             </p>
           </div>
 
-          <div className="grid grid-cols-6 gap-2">
-            {["#2F509F", "#283272", "#3869B1", "#295BA7", "#13B2AC", "#DBDD3B"].map((color) => (
-              <div key={color} className="h-14 rounded-lg" style={{ backgroundColor: color }} />
-            ))}
-          </div>
         </div>
       </section>
 
@@ -68,7 +63,7 @@ export default function LoginPage() {
         <div className="glass-card w-full max-w-md rounded-3xl border border-white/50 p-6 shadow-card md:p-8">
           <div className="mb-6">
             <BrandIdentity />
-            <p className="mt-1 text-sm text-nro-blue">Acesso ao painel operacional</p>
+            <p className="mt-1 text-sm text-nro-blue">Acesso ao painel agroclimático</p>
           </div>
 
           <form className="space-y-4" onSubmit={onSubmit}>
@@ -124,7 +119,7 @@ export default function LoginPage() {
 
       <div className="md:col-span-2">
         <p className="mt-4 text-center text-xs text-nro-blue/80">
-          Copyright {new Date().getFullYear()} Equipe de Eficiencia Operacional NRO, by Willian Gregorio.
+          Copyright {new Date().getFullYear()} AgroClima Brasil IA, by Willian Gregorio.
         </p>
       </div>
     </div>

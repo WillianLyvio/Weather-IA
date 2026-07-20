@@ -1,6 +1,6 @@
-﻿# NRO Weather IA
+﻿# AgroClima Brasil IA
 
-Plataforma full-stack para monitoramento climatico da BR-163 (MT), com mapa interativo, previsao, insights operacionais e relatorios.
+Plataforma full-stack de inteligencia agroclimatica para o agronegocio brasileiro, com cobertura nacional, mapas interativos, previsao, alertas, risco de seca e queimadas e relatorios.
 
 ## 1. Arquitetura
 
@@ -175,7 +175,7 @@ Observacao: se nao houver permissao no Agendador do Windows, o sistema cria fall
 
 ## 8. Funcionalidades climaticas
 
-- Clima em tempo real por coordenada e por eixo da rodovia
+- Clima em tempo real por coordenada, regiao e polo agropecuario
 - Previsao horaria enriquecida com:
   - rajadas de vento
   - radiacao solar (GHI, direta, difusa, DNI)
@@ -196,15 +196,15 @@ Observacao: se nao houver permissao no Agendador do Windows, o sistema cria fall
   - exibicao: dashboard, secao "Locais com risco de seca e incendio"
 - Mapa de risco de queimadas:
   - tela: `/mapa-risco-queimadas`
-  - endpoint: `GET /api/weather/fire-risk-corridor?bufferKm=0.2&lookbackDays=30`
-  - boletim PDF: `GET /api/weather/fire-risk-corridor/export/pdf?bufferKm=0.2&lookbackDays=30&segmentId={id}`
-  - geometria: `ST_Buffer` de 200 m em ambos os lados do eixo da rodovia no PostGIS
+  - endpoint: `GET /api/weather/fire-risk-corridor?bufferKm=120&lookbackDays=30`
+  - boletim PDF: `GET /api/weather/fire-risk-corridor/export/pdf?bufferKm=120&lookbackDays=30&segmentId={id}`
+  - geometria: zonas agroclimaticas com raio configuravel em torno dos polos produtivos no PostGIS
   - cores: verde baixo, amarelo moderado, laranja alto, vermelho extremo
 - Exportacao em PDF e Excel
 
 ## 9. Calculos de seca e risco de incendio
 
-O sistema usa os dados meteorologicos da Open-Meteo como insumos e calcula um indice operacional proprio, de 0 a 100. Ele nao substitui um laudo ambiental ou o Fire Weather Index oficial; serve para priorizacao operacional dos pontos da rodovia.
+O sistema usa dados meteorologicos da Open-Meteo como insumos e calcula um indice agroclimatico proprio, de 0 a 100. Ele nao substitui laudo agronomico, ambiental ou o Fire Weather Index oficial; serve para priorizar regioes e polos que exigem atencao.
 
 ### 9.1 Insumos usados
 
@@ -285,13 +285,13 @@ No mapa de queimadas, a classificacao `CRITICO` e exibida como `EXTREMO` para al
 
 ### 9.6 Mapa de risco de queimadas
 
-O endpoint `/api/weather/fire-risk-corridor` gera um corredor visual por segmento da rodovia:
+O endpoint `/api/weather/fire-risk-corridor` gera zonas visuais de risco por regiao produtiva:
 
 ```sql
 ST_Buffer(geom::geography, buffer_metros)::geometry
 ```
 
-Com `bufferKm=0.2`, cada segmento recebe uma faixa de 200 m em ambos os lados do eixo. A cor do segmento e definida pelo ponto meteorologico associado ao trecho com maior `fireRiskIndex` na janela consultada.
+Com `bufferKm=120`, cada regiao recebe uma zona de influencia em torno dos polos de referencia. A cor e definida pelo polo associado com maior `fireRiskIndex` na janela consultada.
 
 ### 9.7 Fontes externas de referencia
 
@@ -299,7 +299,7 @@ Com `bufferKm=0.2`, cada segmento recebe uma faixa de 200 m em ambos os lados do
 - Ibama Incendios Florestais: boletins e links de monitoramento de focos de queimadas.
 - Cemaden MAP-Fire: referencia para gestao de risco e impactos de queimadas e incendios florestais.
 
-Neste ciclo, essas fontes foram usadas como referencia operacional e ficam expostas no retorno do mapa. A camada colorida atual usa o indice NRO calculado com dados meteorologicos persistidos; a integracao automatica de focos/eventos INPE em tempo quase real pode ser adicionada como camada complementar.
+Essas fontes sao usadas como referencias publicas e ficam expostas no retorno do mapa. A camada colorida usa o indice agroclimatico calculado com dados meteorologicos persistidos; focos e eventos do INPE podem ser adicionados como camada complementar.
 
 ## 10. Endpoints principais
 

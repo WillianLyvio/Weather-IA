@@ -22,15 +22,15 @@ export function signToken(user: AuthUser, authVersion: number): string {
   return jwt.sign(payload, env.JWT_SECRET, {
     expiresIn: env.JWT_EXPIRES_IN as jwt.SignOptions["expiresIn"],
     algorithm: "HS256",
-    issuer: "nro-weather-api",
-    audience: "nro-weather-web"
+    issuer: "agroclima-brasil-api",
+    audience: "agroclima-brasil-web"
   });
 }
 
 export function verifyToken(token: string): JwtPayload {
   return jwt.verify(token, env.JWT_SECRET, {
     algorithms: ["HS256"],
-    issuer: "nro-weather-api",
-    audience: "nro-weather-web"
+    issuer: "agroclima-brasil-api",
+    audience: "agroclima-brasil-web"
   }) as JwtPayload;
 }

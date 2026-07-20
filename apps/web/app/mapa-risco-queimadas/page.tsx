@@ -2,7 +2,7 @@
 
 import type { FireRiskCorridorMapResponse, FireRiskCorridorSegment } from "@nro-weather/shared";
 import type { FeatureCollection, LineString, MultiLineString, MultiPolygon, Polygon } from "geojson";
-import { AlertTriangle, FileText, Flame, Loader2, RefreshCw, Route } from "lucide-react";
+import { AlertTriangle, FileText, Flame, Loader2, RefreshCw, Sprout } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Map, { Layer, NavigationControl, Source, type LayerProps, type MapLayerMouseEvent } from "react-map-gl/maplibre";
 import { AppShell } from "../../components/layout/app-shell";
@@ -24,21 +24,17 @@ type AxisFeatureProps = {
 };
 
 const initialViewState = {
-  latitude: -13.8,
-  longitude: -55.7,
-  zoom: 5.8
+  latitude: -15.5,
+  longitude: -52.5,
+  zoom: 3.2
 };
 const FIRE_RISK_AUTO_REFRESH_MS = 5 * 60 * 1000;
-const DEFAULT_BUFFER_KM = 0.2;
+const DEFAULT_BUFFER_KM = 120;
 
-function formatHighwayLabel(highwayCode: FireRiskCorridorSegment["highwayCode"]) {
-  if (highwayCode === "BR364") {
-    return "BR-364";
-  }
-  if (highwayCode === "BR070") {
-    return "BR-070";
-  }
-  return "BR-163";
+function formatRegionLabel(regionCode: FireRiskCorridorSegment["highwayCode"]) {
+  return regionCode === "CENTRO_OESTE"
+    ? "Centro-Oeste"
+    : regionCode.charAt(0) + regionCode.slice(1).toLowerCase();
 }
 
 function riskTagClasses(riskLevel: FireRiskCorridorSegment["riskLevel"]) {
@@ -257,8 +253,8 @@ export default function MapaRiscoQueimadasPage() {
                   Mapa de risco de queimadas
                 </h1>
                 <p className="mt-1 text-sm text-nro-blue">
-                  Faixa operacional de {formatBufferDistance(DEFAULT_BUFFER_KM)} em ambos os lados do eixo da rodovia,
-                  colorida por risco de queimadas.
+                  Zonas agroprodutivas em um raio de {formatBufferDistance(DEFAULT_BUFFER_KM)}, coloridas pelo risco
+                  de queimadas para apoiar lavouras, pastagens e armazenagem.
                 </p>
                 <p className="mt-1 text-xs text-nro-blue">
                   Atualizacao automatica a cada {Math.round(FIRE_RISK_AUTO_REFRESH_MS / 60000)} minutos.
@@ -296,7 +292,7 @@ export default function MapaRiscoQueimadasPage() {
                 onClick={handleMapClick}
               >
                 <div className="absolute left-3 top-3 z-10 rounded-md bg-white/90 px-2 py-1 text-xs font-medium text-orange-700 shadow">
-                  Clique na faixa colorida para ver o trecho
+                  Clique em uma zona colorida para ver os detalhes
                 </div>
                 <NavigationControl position="top-right" />
 
@@ -325,7 +321,7 @@ export default function MapaRiscoQueimadasPage() {
 
               <div className="mt-5 rounded-xl border border-orange-100 bg-white/85 p-3">
                 <div className="flex items-center justify-between gap-2">
-                  <h3 className="text-xs font-semibold uppercase tracking-wide text-orange-700">Trecho selecionado</h3>
+                  <h3 className="text-xs font-semibold uppercase tracking-wide text-orange-700">Região selecionada</h3>
                   <button
                     type="button"
                     onClick={handleExportPdf}
@@ -343,17 +339,15 @@ export default function MapaRiscoQueimadasPage() {
                 {selectedSegment ? (
                   <div className="mt-2 space-y-2 text-sm text-nro-navy">
                     <p className="flex items-center gap-1 font-semibold">
-                      <Route className="h-4 w-4 text-orange-600" />
+                      <Sprout className="h-4 w-4 text-orange-600" />
                       {selectedSegment.name}
                     </p>
                     <p>
-                      {formatHighwayLabel(selectedSegment.highwayCode)} | KM {selectedSegment.kmStart.toFixed(1)} ao KM{" "}
-                      {selectedSegment.kmEnd.toFixed(1)}
+                      {formatRegionLabel(selectedSegment.highwayCode)}
                     </p>
                     <p>
-                      Faixa exibida:{" "}
-                      <span className="font-semibold">{formatBufferDistance(selectedSegment.bufferKm)}</span> em ambos
-                      os lados do eixo
+                      Raio agroclimático:{" "}
+                      <span className="font-semibold">{formatBufferDistance(selectedSegment.bufferKm)}</span>
                     </p>
                     <p>
                       <span
@@ -369,9 +363,8 @@ export default function MapaRiscoQueimadasPage() {
                     {selectedSegment.dominantPoint ? (
                       <div className="rounded-lg border border-orange-100 bg-orange-50/70 p-2 text-xs">
                         <p className="font-semibold text-orange-800">
-                          Ponto dominante: {selectedSegment.dominantPoint.pointName}
+                          Polo de maior atenção: {selectedSegment.dominantPoint.pointName}
                         </p>
-                        <p>KM {selectedSegment.dominantPoint.kmMarker.toFixed(1)}</p>
                         <p>{selectedSegment.dominantPoint.daysWithoutRain} dia(s) sem chuva relevante</p>
                         <p>
                           Umidade do solo:{" "}
@@ -389,11 +382,11 @@ export default function MapaRiscoQueimadasPage() {
                         </p>
                       </div>
                     ) : (
-                      <p className="text-xs text-nro-blue">Sem ponto meteorologico associado ao trecho.</p>
+                      <p className="text-xs text-nro-blue">Sem polo meteorológico associado à região.</p>
                     )}
                   </div>
                 ) : (
-                  <p className="mt-2 text-sm text-nro-blue">Nenhum trecho disponivel.</p>
+                  <p className="mt-2 text-sm text-nro-blue">Nenhuma região disponível.</p>
                 )}
               </div>
 
@@ -401,7 +394,7 @@ export default function MapaRiscoQueimadasPage() {
                 <h3 className="text-xs font-semibold uppercase tracking-wide text-orange-700">Fontes e metodo</h3>
                 <p className="mt-1 text-xs text-nro-navy">{data?.source ?? "Carregando fonte..."}</p>
                 <p className="mt-2 text-xs text-nro-blue">
-                  Segmentos: <span className="font-semibold">{data?.segments.length ?? 0}</span> | Janela:{" "}
+                  Regiões: <span className="font-semibold">{data?.segments.length ?? 0}</span> | Janela:{" "}
                   <span className="font-semibold">{data?.lookbackDays ?? 30} dias</span>
                 </p>
                 <div className="mt-2 space-y-1">

@@ -80,7 +80,7 @@ export function RainProbabilityAlertPopup({ token }: RainProbabilityAlertPopupPr
           <div>
             <p className="text-sm font-semibold text-nro-navy">Chuva acima de 40% em alta</p>
             <p className="mt-1 text-sm text-nro-blue">
-              {topAlert.pointName} | KM {topAlert.kmMarker.toFixed(1)}
+              {topAlert.pointName}
             </p>
           </div>
         </div>

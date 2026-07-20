@@ -19,7 +19,7 @@ CREATE TABLE IF NOT EXISTS road_segments (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
   name VARCHAR(150) NOT NULL,
   description TEXT,
-  highway_code VARCHAR(20) NOT NULL DEFAULT 'BR163',
+  highway_code VARCHAR(20) NOT NULL DEFAULT 'CENTRO_OESTE',
   km_start NUMERIC(10,3) NOT NULL DEFAULT 0,
   km_end NUMERIC(10,3) NOT NULL DEFAULT 0,
   geom GEOMETRY(LINESTRING, 4326) NOT NULL,
@@ -34,7 +34,7 @@ BEGIN
     WHERE table_name = 'road_segments' AND column_name = 'highway_code'
   ) THEN
     ALTER TABLE road_segments
-      ADD COLUMN highway_code VARCHAR(20) NOT NULL DEFAULT 'BR163';
+      ADD COLUMN highway_code VARCHAR(20) NOT NULL DEFAULT 'CENTRO_OESTE';
   END IF;
 END;
 $$ LANGUAGE plpgsql;
@@ -66,9 +66,12 @@ END;
 $$ LANGUAGE plpgsql;
 
 ALTER TABLE road_segments DROP CONSTRAINT IF EXISTS chk_road_segments_highway_code;
+UPDATE road_segments SET highway_code = 'CENTRO_OESTE'
+WHERE highway_code NOT IN ('NORTE', 'NORDESTE', 'CENTRO_OESTE', 'SUDESTE', 'SUL');
+ALTER TABLE road_segments ALTER COLUMN highway_code SET DEFAULT 'CENTRO_OESTE';
 ALTER TABLE road_segments
   ADD CONSTRAINT chk_road_segments_highway_code
-  CHECK (highway_code IN ('BR163', 'BR364', 'BR070'));
+  CHECK (highway_code IN ('NORTE', 'NORDESTE', 'CENTRO_OESTE', 'SUDESTE', 'SUL'));
 
 CREATE TABLE IF NOT EXISTS road_axis_points (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -81,9 +84,11 @@ CREATE TABLE IF NOT EXISTS road_axis_points (
 );
 
 ALTER TABLE road_axis_points DROP CONSTRAINT IF EXISTS chk_road_axis_points_highway_code;
+UPDATE road_axis_points SET highway_code = 'CENTRO_OESTE'
+WHERE highway_code NOT IN ('NORTE', 'NORDESTE', 'CENTRO_OESTE', 'SUDESTE', 'SUL');
 ALTER TABLE road_axis_points
   ADD CONSTRAINT chk_road_axis_points_highway_code
-  CHECK (highway_code IN ('BR163', 'BR364', 'BR070'));
+  CHECK (highway_code IN ('NORTE', 'NORDESTE', 'CENTRO_OESTE', 'SUDESTE', 'SUL'));
 
 CREATE TABLE IF NOT EXISTS road_points (
   id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -91,8 +96,8 @@ CREATE TABLE IF NOT EXISTS road_points (
   km_marker NUMERIC(8,2) NOT NULL,
   segment_id UUID REFERENCES road_segments(id) ON DELETE SET NULL,
   is_critical BOOLEAN NOT NULL DEFAULT FALSE,
-  point_type VARCHAR(20) NOT NULL DEFAULT 'CIDADE',
-  highway_code VARCHAR(20) NOT NULL DEFAULT 'BR163',
+  point_type VARCHAR(20) NOT NULL DEFAULT 'POLO_AGRO',
+  highway_code VARCHAR(20) NOT NULL DEFAULT 'CENTRO_OESTE',
   location GEOMETRY(POINT, 4326) NOT NULL,
   created_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
 );
@@ -105,7 +110,7 @@ BEGIN
     WHERE table_name = 'road_points' AND column_name = 'point_type'
   ) THEN
     ALTER TABLE road_points
-      ADD COLUMN point_type VARCHAR(20) NOT NULL DEFAULT 'CIDADE';
+      ADD COLUMN point_type VARCHAR(20) NOT NULL DEFAULT 'POLO_AGRO';
   END IF;
 END;
 $$ LANGUAGE plpgsql;
@@ -118,20 +123,26 @@ BEGIN
     WHERE table_name = 'road_points' AND column_name = 'highway_code'
   ) THEN
     ALTER TABLE road_points
-      ADD COLUMN highway_code VARCHAR(20) NOT NULL DEFAULT 'BR163';
+      ADD COLUMN highway_code VARCHAR(20) NOT NULL DEFAULT 'CENTRO_OESTE';
   END IF;
 END;
 $$ LANGUAGE plpgsql;
 
 ALTER TABLE road_points DROP CONSTRAINT IF EXISTS chk_road_points_point_type;
+UPDATE road_points SET point_type = 'POLO_AGRO'
+WHERE point_type NOT IN ('POLO_AGRO', 'COOPERATIVA', 'ARMAZEM', 'TERMINAL');
+ALTER TABLE road_points ALTER COLUMN point_type SET DEFAULT 'POLO_AGRO';
 ALTER TABLE road_points
   ADD CONSTRAINT chk_road_points_point_type
-  CHECK (point_type IN ('CIDADE', 'SAU', 'PEDAGIO', 'PPV'));
+  CHECK (point_type IN ('POLO_AGRO', 'COOPERATIVA', 'ARMAZEM', 'TERMINAL'));
 
 ALTER TABLE road_points DROP CONSTRAINT IF EXISTS chk_road_points_highway_code;
+UPDATE road_points SET highway_code = 'CENTRO_OESTE'
+WHERE highway_code NOT IN ('NORTE', 'NORDESTE', 'CENTRO_OESTE', 'SUDESTE', 'SUL');
+ALTER TABLE road_points ALTER COLUMN highway_code SET DEFAULT 'CENTRO_OESTE';
 ALTER TABLE road_points
   ADD CONSTRAINT chk_road_points_highway_code
-  CHECK (highway_code IN ('BR163', 'BR364', 'BR070'));
+  CHECK (highway_code IN ('NORTE', 'NORDESTE', 'CENTRO_OESTE', 'SUDESTE', 'SUL'));
 
 CREATE TABLE IF NOT EXISTS weather_observations (
   id BIGSERIAL PRIMARY KEY,

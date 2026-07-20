@@ -3,7 +3,7 @@ param()
 
 $ErrorActionPreference = "Stop"
 
-$taskName = "NRO Weather IA AutoStart"
+$taskName = "AgroClima Brasil IA AutoStart"
 $startupDir = [Environment]::GetFolderPath("Startup")
 $startupCmd = Join-Path $startupDir "nro-weather-ia-startup.cmd"
 

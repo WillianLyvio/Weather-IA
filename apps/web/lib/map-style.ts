@@ -2,7 +2,7 @@ import type { StyleSpecification } from "maplibre-gl";
 
 export const openStreetMapRasterStyle: StyleSpecification = {
   version: 8,
-  name: "NRO OSM Raster",
+  name: "AgroClima Brasil OSM",
   sources: {
     "osm-raster-tiles": {
       type: "raster",

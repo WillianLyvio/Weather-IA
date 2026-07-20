@@ -138,7 +138,7 @@ export default function ComparativoProvedoresPage() {
           <section className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
             <div className="grid gap-3 md:grid-cols-[1fr_auto]">
               <label className="text-sm font-medium text-nro-navy">
-                Ponto da rodovia
+                Polo agropecuário
                 <select
                   value={selectedPointId}
                   onChange={(event) => setSelectedPointId(event.target.value)}
@@ -146,7 +146,7 @@ export default function ComparativoProvedoresPage() {
                 >
                   {points.map((point) => (
                     <option key={point.id} value={point.id}>
-                      {point.name} | KM {point.kmMarker.toFixed(1)}
+                      {point.name}
                     </option>
                   ))}
                 </select>
@@ -182,8 +182,7 @@ export default function ComparativoProvedoresPage() {
                       Referencia de consenso multi-fonte
                     </h2>
                     <p className="text-sm text-nro-navy">
-                      {comparison.location.roadPointName ?? selectedPoint?.name ?? "Ponto selecionado"} | KM{" "}
-                      {comparison.location.kmMarker?.toFixed(1) ?? selectedPoint?.kmMarker.toFixed(1) ?? "-"}
+                      {comparison.location.roadPointName ?? selectedPoint?.name ?? "Polo selecionado"}
                     </p>
                     <p className="text-xs text-nro-blue">
                       Agente: {comparison.agent.name} | modo: {comparison.agent.mode}

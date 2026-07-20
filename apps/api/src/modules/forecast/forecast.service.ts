@@ -113,16 +113,16 @@ function buildMonthlySummary(
     return `${monthLabel}: alto potencial de chuva acumulada e instabilidade operacional. Reforce monitoramento e planos de contingencia.`;
   }
   if (riskLevel === "ALTO") {
-    return `${monthLabel}: condicao de atencao elevada, com possibilidade de chuva relevante e impacto no trafego em trechos sensiveis.`;
+    return `${monthLabel}: atenção elevada, com chuva relevante e possível impacto no plantio, manejo e colheita.`;
   }
   if (riskLevel === "MODERADO") {
-    return `${monthLabel}: risco moderado, com necessidade de acompanhamento preventivo da pista e drenagem.`;
+    return `${monthLabel}: risco moderado; acompanhe umidade do solo e janelas de operação no campo.`;
   }
   if (windMeanKmh >= 20) {
     return `${monthLabel}: risco baixo de chuva, mas com vento medio de ${windMeanKmh.toFixed(1)} km/h em alguns periodos.`;
   }
   if (precipitationSumMm <= 30) {
-    return `${monthLabel}: tendencia de periodo mais seco para operacao rodoviaria.`;
+    return `${monthLabel}: tendência de período mais seco; avalie irrigação, solo e risco de fogo.`;
   }
   return `${monthLabel}: condicao geral estavel para operacao, mantendo monitoramento de rotina.`;
 }
@@ -133,13 +133,13 @@ function buildDailySummary(
   windMeanKmh: number
 ) {
   if (riskLevel === "CRITICO") {
-    return "Dia de alto impacto: chuva intensa e possibilidade de instabilidade na pista.";
+    return "Dia de alto impacto: chuva intensa com possível interrupção de atividades a campo.";
   }
   if (riskLevel === "ALTO") {
     return "Dia de atencao elevada para chuva e reducao de seguranca operacional.";
   }
   if (riskLevel === "MODERADO") {
-    return "Dia com necessidade de monitoramento preventivo em drenagem e trafego.";
+    return "Dia com necessidade de monitoramento de solo, drenagem e operações agrícolas.";
   }
   if (windMeanKmh >= 20) {
     return `Risco baixo de chuva, com vento medio de ${windMeanKmh.toFixed(1)} km/h.`;
@@ -204,7 +204,7 @@ async function resolveForecastLocation(params: ForecastParams): Promise<FutureFo
   if (params.pointId) {
     const point = points.find((item) => item.id === params.pointId);
     if (!point) {
-      throw new Error("Ponto da BR-163 nao encontrado para o ID informado.");
+      throw new Error("Polo agropecuário não encontrado para o ID informado.");
     }
 
     return {
@@ -223,7 +223,7 @@ async function resolveForecastLocation(params: ForecastParams): Promise<FutureFo
     const point = exact ?? partial;
 
     if (!point) {
-      throw new Error("Municipio nao encontrado na malha da BR-163 monitorada.");
+      throw new Error("Município não encontrado entre os polos agropecuários monitorados.");
     }
 
     return {
@@ -257,7 +257,7 @@ async function resolveForecastLocation(params: ForecastParams): Promise<FutureFo
     };
   }
 
-  throw new Error("Informe municipio, ponto da rodovia ou coordenadas para consultar previsao futura.");
+  throw new Error("Informe município, polo agropecuário ou coordenadas para consultar a previsão futura.");
 }
 
 function aggregateMonthlyForecast(

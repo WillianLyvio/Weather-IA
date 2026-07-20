@@ -657,7 +657,7 @@ async function createWeatherSnapshotInternal(
     hourlyForecast: weather.forecast,
     insight,
     agent: {
-      name: "NRO Realtime Weather Agent",
+      name: "AgroClima Brasil Realtime Agent",
       mode: "REALTIME_MULTI_SOURCE",
       checkedAt: new Date().toISOString(),
       selectedProvider: weather.source,

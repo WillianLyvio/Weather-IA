@@ -30,8 +30,8 @@ export function AuthProvider({ children }: PropsWithChildren) {
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
-    localStorage.removeItem("nro_weather_token");
-    localStorage.removeItem("nro_weather_user");
+    localStorage.removeItem("agroclima_brasil_token");
+    localStorage.removeItem("agroclima_brasil_user");
     apiFetch<{ user: AuthUser }>("/auth/me")
       .then((response) => {
         setToken("cookie-session");

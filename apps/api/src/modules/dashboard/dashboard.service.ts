@@ -34,36 +34,36 @@ type OperationalObservationRow = OperationalPointMeta & {
   hourlyForecast: unknown;
 };
 
-const OPERATIONAL_TYPES: RoadPointType[] = ["SAU", "PEDAGIO", "PPV"];
+const OPERATIONAL_TYPES: RoadPointType[] = ["POLO_AGRO", "COOPERATIVA", "ARMAZEM", "TERMINAL"];
 
 function pointTypeOrder(pointType: RoadPointType): number {
-  if (pointType === "SAU") {
+  if (pointType === "POLO_AGRO") {
     return 1;
   }
-  if (pointType === "PEDAGIO") {
+  if (pointType === "COOPERATIVA") {
     return 2;
   }
-  if (pointType === "PPV") {
+  if (pointType === "ARMAZEM") {
     return 3;
   }
   return 4;
 }
 
 function normalizePointType(value: string): RoadPointType {
-  if (value === "SAU" || value === "PEDAGIO" || value === "PPV") {
+  if (value === "POLO_AGRO" || value === "COOPERATIVA" || value === "ARMAZEM" || value === "TERMINAL") {
     return value;
   }
-  return "CIDADE";
+  return "POLO_AGRO";
 }
 
 function normalizeHighwayCode(value: string): HighwayCode {
-  if (value === "BR364") {
-    return "BR364";
+  if (value === "NORTE") {
+    return "NORTE";
   }
-  if (value === "BR070") {
-    return "BR070";
+  if (value === "NORDESTE" || value === "SUDESTE" || value === "SUL") {
+    return value;
   }
-  return "BR163";
+  return "CENTRO_OESTE";
 }
 
 function firstHourlyRainProbability(hourlyForecast: unknown): number | null {

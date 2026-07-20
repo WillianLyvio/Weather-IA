@@ -46,7 +46,7 @@ const droughtFireRiskQuerySchema = z.object({
 
 const fireRiskCorridorQuerySchema = z.object({
   lookbackDays: z.coerce.number().int().min(1).max(180).default(30),
-  bufferKm: z.coerce.number().min(0.05).max(10).default(0.2)
+  bufferKm: z.coerce.number().min(25).max(300).default(120)
 });
 
 const fireRiskCorridorPdfQuerySchema = fireRiskCorridorQuerySchema.extend({
@@ -66,7 +66,7 @@ async function handleRealtimeQuery(lat: number, lon: number) {
       return {
         ...cached,
         warning:
-          "Agente em tempo real sem retorno imediato. Exibindo ultimo dado salvo para o trecho consultado."
+          "Agente em tempo real sem retorno imediato. Exibindo o último dado salvo para o polo consultado."
       };
     }
     throw error;

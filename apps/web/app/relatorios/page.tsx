@@ -154,7 +154,7 @@ export default function RelatoriosPage() {
           <section className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
             <h1 className="text-xl font-semibold text-nro-navy">Relatorios climaticos</h1>
             <p className="mt-1 text-sm text-nro-blue">
-              Gere relatorios por periodo, evento e trecho com exportacao em PDF e Excel.
+              Gere relatórios agroclimáticos por período, evento e região, com exportação em PDF e Excel.
             </p>
 
             <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-6">
@@ -191,7 +191,7 @@ export default function RelatoriosPage() {
                 </select>
               </label>
               <label className="text-sm text-nro-navy">
-                Trecho
+                Região produtiva
                 <select
                   value={segmentId}
                   onChange={(event) => setSegmentId(event.target.value)}
@@ -280,7 +280,7 @@ export default function RelatoriosPage() {
                       <tr>
                         <th className="py-2">Data/Hora</th>
                         <th className="py-2">Ponto</th>
-                        <th className="py-2">KM</th>
+                        <th className="py-2">Cobertura</th>
                         <th className="py-2">Temp</th>
                         <th className="py-2">Chuva</th>
                         <th className="py-2">Vento</th>
@@ -308,7 +308,7 @@ export default function RelatoriosPage() {
                               })}
                             </td>
                             <td className="py-2 font-medium text-nro-navy">{row.pointName ?? "-"}</td>
-                            <td className="py-2">{row.kmMarker ?? "-"}</td>
+                            <td className="py-2">Brasil</td>
                             <td className="py-2">{formatNumber(historical?.temperatureC ?? row.temperatureC, 1, "°C")}</td>
                             <td className="py-2">{formatNumber(row.precipitationMm, 1, " mm")}</td>
                             <td className="py-2">{formatNumber(windValue, 1, " km/h")}</td>

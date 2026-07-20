@@ -28,9 +28,9 @@ type RoadPointApi = Omit<RoadPoint, "kmMarker" | "lat" | "lon"> & {
 };
 
 const initialViewState = {
-  latitude: -13.8,
-  longitude: -55.7,
-  zoom: 5.8
+  latitude: -15.5,
+  longitude: -52.5,
+  zoom: 3.2
 };
 
 function riskClassName(risk: string) {
@@ -134,7 +134,7 @@ export default function PrevisaoFuturaPage() {
       params.set("municipality", selectedMunicipality);
     } else if (mode === "point") {
       if (!selectedPointId) {
-        setError("Selecione um ponto da BR-163 para gerar a previsao.");
+        setError("Selecione um polo agropecuário para gerar a previsão.");
         return;
       }
       params.set("pointId", selectedPointId);
@@ -186,7 +186,7 @@ export default function PrevisaoFuturaPage() {
           <section className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
             <h1 className="text-xl font-semibold text-nro-navy">Pesquisa de previsao (mes atual + ate 10 meses)</h1>
             <p className="mt-1 text-sm text-nro-blue">
-              Consulte por pontos, ponto da BR-163 ou clique no mapa para analisar o mês atual e os próximos meses com risco
+              Consulte por município, polo agropecuário ou clique no mapa para planejar o mês atual e os próximos meses com risco
               operacional.
             </p>
           </section>
@@ -201,7 +201,7 @@ export default function PrevisaoFuturaPage() {
                   className="mt-1 w-full rounded-xl border border-nro-blue/20 bg-white px-3 py-2"
                 >
                   <option value="municipality">Pontos</option>
-                  <option value="point">Ponto BR-163 (KM)</option>
+                  <option value="point">Polo agropecuário</option>
                   <option value="map">Ponto no mapa (coordenada)</option>
                 </select>
               </label>
@@ -241,7 +241,7 @@ export default function PrevisaoFuturaPage() {
               </label>
 
               <label className="text-sm font-medium text-nro-navy">
-                Ponto da rodovia
+                Polo agropecuário
                 <select
                   value={selectedPointId}
                   onChange={(event) => {
@@ -253,7 +253,7 @@ export default function PrevisaoFuturaPage() {
                 >
                   {points.map((point) => (
                     <option key={point.id} value={point.id}>
-                      {point.name} | KM {point.kmMarker.toFixed(1)}
+                      {point.name}
                     </option>
                   ))}
                 </select>
@@ -304,8 +304,8 @@ export default function PrevisaoFuturaPage() {
                         setMode("point");
                         setSelectedPointId(point.id);
                       }}
-                      aria-label={`Selecionar ${point.name} KM ${point.kmMarker.toFixed(1)}`}
-                      title={`${point.name} - KM ${point.kmMarker.toFixed(1)}`}
+                      aria-label={`Selecionar ${point.name}`}
+                      title={point.name}
                       className={`h-3 w-3 rounded-full ring-2 ring-white ${
                         point.isCritical ? "bg-red-500" : "bg-nro-teal"
                       }`}
@@ -328,7 +328,7 @@ export default function PrevisaoFuturaPage() {
               <div className="mt-3 space-y-2 text-sm text-nro-navy">
                 <p>
                   <span className="font-semibold">Modo:</span>{" "}
-                  {mode === "municipality" ? "Pontos" : mode === "point" ? "Ponto BR-163" : "Ponto no mapa"}
+                  {mode === "municipality" ? "Município" : mode === "point" ? "Polo agropecuário" : "Ponto no mapa"}
                 </p>
 
                 {mode === "municipality" ? (
@@ -340,7 +340,7 @@ export default function PrevisaoFuturaPage() {
                 {mode === "point" ? (
                   <p>
                     <span className="font-semibold">Ponto:</span>{" "}
-                    {selectedPoint ? `${selectedPoint.name} | KM ${selectedPoint.kmMarker.toFixed(1)}` : "-"}
+                    {selectedPoint?.name ?? "-"}
                   </p>
                 ) : null}
 
@@ -357,7 +357,7 @@ export default function PrevisaoFuturaPage() {
               </div>
 
               <div className="mt-4 rounded-xl border border-nro-blue/10 bg-white/80 p-3 text-xs text-nro-blue">
-                Dica: clique em um marcador para selecionar um KM da BR-163 ou clique em qualquer ponto do mapa para
+                Dica: clique em um marcador para selecionar um polo produtivo ou em qualquer ponto do mapa para
                 uma consulta livre.
               </div>
             </aside>
@@ -369,7 +369,7 @@ export default function PrevisaoFuturaPage() {
                 <div>
                   <h3 className="text-xs font-semibold uppercase tracking-wide text-nro-blue">Previsao mensal futura</h3>
                   <p className="text-sm text-nro-navy">
-                    {result.location.pointName} | KM {result.location.kmMarker?.toFixed(1) ?? "-"} |{" "}
+                    {result.location.pointName} |{" "}
                     {result.location.municipality}
                   </p>
                 </div>

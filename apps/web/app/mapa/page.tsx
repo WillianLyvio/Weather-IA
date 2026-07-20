@@ -131,9 +131,9 @@ export default function MapaPage() {
       <AppShell>
         <div className="space-y-4">
           <div className="glass-card rounded-2xl border border-white/70 p-4 shadow-card">
-            <h1 className="text-xl font-semibold text-nro-navy">Mapa climatico interativo da BR-163</h1>
+            <h1 className="text-xl font-semibold text-nro-navy">Mapa agroclimático do Brasil</h1>
             <p className="mt-1 text-sm text-nro-blue">
-              Clique em qualquer trecho para consultar clima em tempo real, previsao por hora e insights operacionais.
+              Clique em qualquer região para consultar clima em tempo real, previsão por hora e insights para o campo.
             </p>
             <p className="mt-1 text-xs text-nro-blue">
               Atualizacao automatica a cada {Math.round(MAP_WEATHER_AUTO_REFRESH_MS / 60000)} minutos para o ponto

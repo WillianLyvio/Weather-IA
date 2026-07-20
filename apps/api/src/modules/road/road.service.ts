@@ -38,9 +38,7 @@ function normalizeReference(
     kmReference: Number(safeReference.toFixed(3)),
     kmMarker,
     meterMarker,
-    kmDisplay: `KM ${kmMarker.toString().padStart(3, "0")}+${meterMarker
-      .toString()
-      .padStart(3, "0")}`,
+    kmDisplay: `Região ${segmentName}`,
     distanceToAxisM: Number(distanceToAxisM.toFixed(1)),
     snappedLat: Number(snappedLat.toFixed(6)),
     snappedLon: Number(snappedLon.toFixed(6)),
@@ -97,4 +95,3 @@ export async function getRoadReferenceByLocation(
     Number(row.snappedLon)
   );
 }
-

@@ -11,7 +11,7 @@ import { calculateDroughtFireRisk } from "./drought-fire-risk-calculator";
 type RiskObservationRow = {
   pointId: string;
   pointName: string;
-  highwayCode: "BR163" | "BR364" | "BR070";
+  highwayCode: "NORTE" | "NORDESTE" | "CENTRO_OESTE" | "SUDESTE" | "SUL";
   kmMarker: number;
   lat: number;
   lon: number;
@@ -42,7 +42,7 @@ type RiskObservationRow = {
 type CorridorSegmentRow = {
   id: string;
   name: string;
-  highwayCode: "BR163" | "BR364" | "BR070";
+  highwayCode: "NORTE" | "NORDESTE" | "CENTRO_OESTE" | "SUDESTE" | "SUL";
   kmStart: number;
   kmEnd: number;
   corridorGeometry: FireRiskCorridorSegment["corridorGeometry"];
@@ -303,10 +303,10 @@ export async function getDroughtFireRiskLocations(
 }
 
 export async function getFireRiskCorridorMap(
-  bufferKm = 0.2,
+  bufferKm = 120,
   lookbackDays = 30
 ): Promise<FireRiskCorridorMapResponse> {
-  const safeBufferKm = Math.max(0.05, Math.min(10, bufferKm));
+  const safeBufferKm = Math.max(25, Math.min(300, bufferKm));
   const safeLookbackDays = Math.max(1, Math.min(180, Math.trunc(lookbackDays)));
   const bufferMeters = Math.round(safeBufferKm * 1000);
 
@@ -394,7 +394,7 @@ export async function getFireRiskCorridorMap(
     generatedAt: new Date().toISOString(),
     lookbackDays: safeLookbackDays,
     bufferKm: safeBufferKm,
-    source: "Indice operacional NRO com insumos Open-Meteo; fontes INPE, Ibama e Cemaden referenciadas para validacao operacional.",
+    source: "Índice agroclimático com insumos Open-Meteo e referências públicas do INPE, Ibama e Cemaden.",
     segments,
     legend: (Object.keys(fireRiskLegend) as FireRiskMapLevel[]).map((riskLevel) => ({
       riskLevel,

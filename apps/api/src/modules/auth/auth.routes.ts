@@ -43,7 +43,7 @@ authRouter.post("/login", authLimiter, async (req, res, next) => {
 
     const { authVersion, ...user } = authenticated;
     const token = signToken(user, authVersion);
-    res.cookie("nro-weather-session", token, {
+    res.cookie("agroclima-brasil-session", token, {
       httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "strict",
@@ -84,7 +84,7 @@ authRouter.post("/register", authRequired, async (req, res, next) => {
 });
 
 authRouter.post("/logout", authRequired, async (req, res) => {
-  res.clearCookie("nro-weather-session", { httpOnly: true, sameSite: "strict", path: "/" });
+  res.clearCookie("agroclima-brasil-session", { httpOnly: true, sameSite: "strict", path: "/" });
   await logSystem("info", "auth", "Logout realizado", { userId: req.user?.id, ip: req.ip });
   return res.status(204).send();
 });
